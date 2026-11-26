@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'unsafe-eval' 'wasm-unsafe-eval' blob:; worker-src 'self' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://api.github.com https://gist.githubusercontent.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://tessdata.projectnaptha.com https://*.peerjs.com wss://*.peerjs.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; manifest-src 'self'">
 <title>NotePad Studio</title>
 <meta name="description" content="Free notes and whiteboard in your browser: handwriting, infinite canvas, shapes, photos with editing, LaTeX formulas, graphs, tables, templates, audio notes, PDF annotation and export. Works offline, no account needed.">
 <meta name="theme-color" content="#2f5bea">
@@ -362,6 +363,16 @@ y = sin(x)</textarea></label>
     </div>
     <p class="muted small">Browsers connect directly to each other, introduced by the free PeerJS service. Some school or office networks block this. If two people change the same item at the same moment, the last change wins.</p>
     <div class="dact"><button value="cancel" class="tb">Close</button></div>
+  </form>
+</dialog>
+
+<!-- Live: approve someone joining -->
+<dialog id="dJoin">
+  <form method="dialog">
+    <h2>Someone wants to join</h2>
+    <p id="joinT"></p>
+    <p class="muted small">Only let in people you sent the invite link to. Once in, they can see and edit this notebook until the session ends.</p>
+    <div class="dact"><button value="cancel" class="tb">Don't allow</button><button value="ok" class="tb primary">Let them in</button></div>
   </form>
 </dialog>
 

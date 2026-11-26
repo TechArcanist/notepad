@@ -114,6 +114,12 @@ Everything stays in the browser on your device (IndexedDB) unless you choose oth
 
 The formula engine (MathJax), PDF tools (jsPDF, PDF.js), handwriting reader (Tesseract) and live-session library (PeerJS) load from public CDNs the first time they are needed, and are cached for offline use after that.
 
+**Built-in protections**
+- Every outside library is checked with an integrity hash, so the browser refuses a file that has been altered.
+- A content security policy only lets the app load code from, and connect to, the services listed above.
+- Notebooks from other people (share links, live sessions, files, GitHub) can only contain pictures embedded in the notebook itself, so opening one never contacts another server. Links are limited to web, email and page links.
+- In a live session, the host must approve each person before they see or change anything.
+
 **Tip:** your GitHub token is stored per website address. If other sites you run share this address (for example other pages on the same domain), host the notepad on its own subdomain so they can't read it.
 
 ## Licence

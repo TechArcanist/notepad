@@ -18,6 +18,14 @@ const CDN = {
   tesseract: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',
   peerjs: 'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'
 };
+// Integrity hashes: the browser refuses a library file if even one byte differs from the version checked here.
+const SRI = {
+  [CDN.mathjax]: 'sha384-KKWa9jJ1MZvssLeOoXG6FiOAZfAgmzsIIfw8BXwI9+kYm0lPCbC6yTQPBC00F1/L',
+  [CDN.jspdf]: 'sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk',
+  [CDN.pdfjs]: 'sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e',
+  [CDN.tesseract]: 'sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F',
+  [CDN.peerjs]: 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR'
+};
 const SIZES = { a5: ['A5', 148, 210], a4: ['A4', 210, 297], a3: ['A3', 297, 420], letter: ['US Letter', 215.9, 279.4], legal: ['US Legal', 215.9, 355.6], slide: ['Slide 16:9', 142.9, 254], board: ['Whiteboard', 420, 594], bigboard: ['Big whiteboard', 594, 841] };
 const INF_W = 3200, INF_H = 2400;
 const PAPERS = { grid: 'Graph paper (5 mm)', fine: 'Fine graph (2 mm)', dots: 'Dot grid', lined: 'Lined', narrow: 'Narrow lined', cornell: 'Cornell notes', iso: 'Isometric', music: 'Music staff', plain: 'Plain' };
@@ -111,6 +119,7 @@ const scripts = {};
 function loadScript(src) {
   if (!scripts[src]) scripts[src] = new Promise((res, rej) => {
     const s = document.createElement('script'); s.src = src; s.async = true;
+    if (SRI[src]) { s.integrity = SRI[src]; s.crossOrigin = 'anonymous'; }
     s.onload = res; s.onerror = () => { delete scripts[src]; rej(new Error('Could not load ' + src.split('/').pop() + '. Check your internet connection.')); };
     document.head.appendChild(s);
   });
@@ -879,12 +888,24 @@ function loadBook(b) {
   delete b.lock; unsaved = false;
   book = b; cur = 0; sel = []; drag = null; endFast();
   book.audio = book.audio || []; book.tags = book.tags || []; book.folder = book.folder || '';
-  pages = (b.pages && b.pages.length ? b.pages : [serPage(newPage())]).map(p => Object.assign({}, p, { items: (p.items || []).map(i => Object.assign({}, i)), undo: [], redo: [] }));
+  pages = (b.pages && b.pages.length ? b.pages : [serPage(newPage())]).map(p => Object.assign({}, p, { items: cleanItems(p.items), undo: [], redo: [] }));
   $('bookname').value = b.name || 'My notes';
   document.title = (b.name || 'Notes') + ' · NotePad Studio';
   fit = true; buildProps(); setup(); buildPages(); desk.scrollTop = 0; desk.scrollLeft = 0; focusContent();
   if (!$('abar').hidden) refreshAudio();
   lsSet('np-last', b.id);
+}
+
+/* Notebooks can come from other people (share links, live sessions, files, GitHub).
+   Only keep pictures that are embedded in the notebook itself, so opening one never contacts
+   another server, and only keep safe link types. */
+function cleanItems(list) {
+  return (Array.isArray(list) ? list : []).map(i => (i && typeof i === 'object') ? Object.assign({}, i) : null).filter(it => {
+    if (!it || typeof it.k !== 'string') return false;
+    if (it.k === 'image' && !(typeof it.src === 'string' && /^data:image\//i.test(it.src))) return false;
+    if (it.link && !(typeof it.link === 'string' && /^(https?:|mailto:|page:)/i.test(it.link))) delete it.link;
+    return true;
+  });
 }
 
 /* ================= tools ================= */
@@ -3031,7 +3052,7 @@ function unpackMsg(m) {
 }
 function lvSend(msg) { LV.conns.forEach(c => { if (c.open) { try { c.send(prepFor(c, msg)); } catch (_) { /* dropped */ } } }); }
 function relay(msg, except) { LV.conns.forEach(c => { if (c !== except && c.open) { try { c.send(prepFor(c, msg)); } catch (_) { /* dropped */ } } }); }
-function lvChanged() { if (!LV.conns.length || LV.applying) return; clearTimeout(LV.t); LV.t = setTimeout(lvFlush, 120); }
+function lvChanged() { if (!LV.conns.length || LV.applying || (!LV.host && !LV.admitted)) return; clearTimeout(LV.t); LV.t = setTimeout(lvFlush, 120); }
 function lvFlush() {
   LV.t = 0; if (!LV.conns.length || !P()) return;
   const sig = structSig();
@@ -3043,14 +3064,14 @@ function lvFlush() {
   if (up.length || del.length || orderChanged) lvSend({ t: 'ops', page: pg.id, up, del, order: orderChanged ? [...now.keys()] : null });
 }
 let lvPtrT = 0;
-function lvPtr(p) { const t = performance.now(); if (t - lvPtrT < 50 || !LV.peer) return; lvPtrT = t; lvSend({ t: 'ptr', page: P().id, x: r1(p[0]), y: r1(p[1]), name: LV.name, color: LV.color, from: LV.peer.id }); }
+function lvPtr(p) { const t = performance.now(); if (t - lvPtrT < 50 || !LV.peer || (!LV.host && !LV.admitted)) return; lvPtrT = t; lvSend({ t: 'ptr', page: P().id, x: r1(p[0]), y: r1(p[1]), name: LV.name, color: LV.color, from: LV.peer.id }); }
 function applyPages(list) {
   const byId = new Map(pages.map(p => [p.id, p])), curId = P() ? P().id : null;
   pages = list.map(m => {
     let p = byId.get(m.id); if (!p) { p = newPage(); p.id = m.id; }
     p.w = m.w; p.h = m.h; p.paper = m.paper; p.pcolor = m.pcolor; p.title = m.title || ''; p.mark = !!m.mark;
     if (m.inf) p.inf = true; else delete p.inf;
-    p.items = (m.items || []).map(i => Object.assign({}, i)); return p;
+    p.items = cleanItems(m.items); return p;
   });
   if (!pages.length) pages = [newPage()];
   cur = Math.max(0, pages.findIndex(p => p.id === curId));
@@ -3064,7 +3085,7 @@ function lvApply(msg) {
       const pg = pages.find(p => p.id === msg.page); if (!pg) return;
       const map = new Map(pg.items.map(i => [withId(i).id, i]));
       (msg.del || []).forEach(id => map.delete(id));
-      (msg.up || []).forEach(it => { const old = map.get(it.id); if (old && !old.live) { for (const k in old) delete old[k]; Object.assign(old, it); } else if (!old) map.set(it.id, Object.assign({}, it)); });
+      cleanItems(msg.up).forEach(it => { const old = map.get(it.id); if (old && !old.live) { for (const k in old) delete old[k]; Object.assign(old, it); } else if (!old) map.set(it.id, it); });
       let items = [...map.values()];
       if (msg.order) { const idx = new Map(msg.order.map((id, i) => [id, i])); items = items.map((it, i) => [it, idx.has(it.id) ? idx.get(it.id) : 1e9 + i]).sort((a, b) => a[1] - b[1]).map(x => x[0]); }
       pg.items = items;
@@ -3076,12 +3097,35 @@ function lvApply(msg) {
     dirty();
   } finally { LV.applying = false; }
 }
+/* The host approves each person before they get the notebook or can change anything. */
+const joinQueue = [];
+function askJoin(conn, hello) {
+  conn._name = String(hello.name || 'Guest').slice(0, 24); conn._color = /^#[0-9a-f]{6}$/i.test(hello.color || '') ? hello.color : '#e11d48';
+  joinQueue.push(conn); if (!$('dJoin').open) nextJoin();
+}
+function nextJoin() {
+  const conn = joinQueue.shift(); if (!conn) return;
+  if (!conn.open) { nextJoin(); return; }
+  $('joinT').textContent = '“' + conn._name + '” wants to join your live session.';
+  const d = $('dJoin');
+  const done = () => {
+    d.removeEventListener('close', done);
+    if (d.returnValue === 'ok' && conn.open && LV.peer) {
+      conn._ok = true; LV.conns.push(conn); baselineAll();
+      try { conn.send(prepFor(conn, { t: 'doc', name: book.name, pages: fullPages() })); } catch (_) { /* dropped */ }
+      lvUI(); toast(conn._name + ' joined the live session');
+    } else { try { conn.send({ t: 'denied' }); } catch (_) { /* gone */ } setTimeout(() => { try { conn.close(); } catch (_) { /* gone */ } }, 400); }
+    setTimeout(nextJoin, 50);
+  };
+  d.addEventListener('close', done); d.returnValue = ''; d.showModal();
+}
 function lvRecv(raw, conn) {
+  if (LV.host && !conn._ok) { if (raw && raw.t === 'hello' && !conn._asked) { conn._asked = true; askJoin(conn, raw); } return; }
   const msg = unpackMsg(raw);
-  if (msg.t === 'hello') { conn._name = msg.name || 'Guest'; conn._color = msg.color; lvUI(); toast(conn._name + ' joined the live session'); return; }
+  if (msg.t === 'denied') { toast('The host did not let you in.'); lvStop(); return; }
   if (msg.t === 'ptr') { LV.cursors.set(msg.from || conn.peer, Object.assign(msg, { at: performance.now() })); if (LV.host) relay(msg, conn); redraw(); return; }
   if (msg.t === 'doc') {
-    LV.loading = true;
+    LV.admitted = true; LV.loading = true;
     loadBook({ id: 'live-' + LV.hostId, name: (msg.name || 'Shared notebook') + ' (live)', created: Date.now(), updated: Date.now(), folder: '', tags: [], audio: [], pages: msg.pages });
     LV.loading = false; unsaved = true; dirty(); baselineAll(); lvUI();
     toast('You joined the live session. Everyone sees changes straight away.'); return;
@@ -3093,7 +3137,7 @@ function lvWire(conn) {
   conn.on('data', d => lvRecv(d, conn));
   conn.on('close', () => {
     LV.conns = LV.conns.filter(c => c !== conn); LV.cursors.delete(conn.peer); lvUI(); redraw();
-    if (!LV.host && LV.peer) { toast('The live session ended. Your copy is kept in Notebooks.'); lvStop(); }
+    if (!LV.host && LV.peer) { toast(LV.admitted ? 'The live session ended. Your copy is kept in Notebooks.' : 'The live session closed before you were let in.'); lvStop(); }
     else if (conn._name) toast(conn._name + ' left');
   });
 }
@@ -3113,10 +3157,7 @@ async function lvStart() {
   LV.host = true; LV.peer = new window.Peer(); lvUI();
   $('lvPeople').textContent = 'Starting…';
   LV.peer.on('open', id => { LV.hostId = id; $('lvLink').value = appUrl() + '#live=' + id; lvUI(); });
-  LV.peer.on('connection', conn => {
-    lvWire(conn);
-    conn.on('open', () => { LV.conns.push(conn); baselineAll(); try { conn.send(prepFor(conn, { t: 'doc', name: book.name, pages: fullPages() })); } catch (_) { /* dropped */ } lvUI(); });
-  });
+  LV.peer.on('connection', conn => { conn._ok = false; lvWire(conn); }); // they wait for approval (see askJoin)
   LV.peer.on('error', e => { toast('Live session problem: ' + (e.type || e.message)); if (!LV.hostId) lvStop(); });
 }
 async function lvJoin(id) {
@@ -3126,8 +3167,8 @@ async function lvJoin(id) {
   toast('Joining the live session…', null, null, 20000);
   LV.host = false; LV.hostId = id; LV.peer = new window.Peer();
   LV.peer.on('open', () => {
-    const conn = LV.peer.connect(id, { reliable: true }); lvWire(conn);
-    conn.on('open', () => { LV.conns = [conn]; conn.send({ t: 'hello', name: LV.name, color: LV.color }); lvUI(); });
+    const conn = LV.peer.connect(id, { reliable: true }); conn._ok = true; lvWire(conn);
+    conn.on('open', () => { LV.conns = [conn]; LV.admitted = false; conn.send({ t: 'hello', name: LV.name, color: LV.color }); lvUI(); toast('Waiting for the host to let you in…', null, null, 60000); });
   });
   LV.peer.on('error', e => { toast(e.type === 'peer-unavailable' ? 'That live session has ended or the link is wrong.' : 'Could not join the live session (' + (e.type || 'network') + '). Your network may block it.'); lvStop(); });
 }
@@ -3135,7 +3176,8 @@ function lvStop() {
   const p = LV.peer; LV.peer = null;
   LV.conns.forEach(c => { try { c.close(); } catch (_) { /* gone */ } });
   try { if (p) p.destroy(); } catch (_) { /* gone */ }
-  LV.conns = []; LV.host = false; LV.hostId = ''; LV.cursors.clear(); LV.sent.clear(); LV.queue = [];
+  LV.conns = []; LV.host = false; LV.hostId = ''; LV.admitted = false; LV.cursors.clear(); LV.sent.clear(); LV.queue = [];
+  joinQueue.length = 0; if ($('dJoin').open) $('dJoin').close('cancel');
   if (/^#live=/.test(location.hash)) history.replaceState(null, '', location.pathname);
   lvUI(); redraw();
 }
@@ -3147,7 +3189,7 @@ function lvUI() {
   $('lvCopy').hidden = !LV.host || !LV.hostId;
   $('lvEnd').textContent = LV.host ? 'End session' : 'Leave session';
   const names = LV.conns.map(c => c._name || 'Guest');
-  $('lvPeople').textContent = !on ? '' : LV.host ? (LV.hostId ? 'You are hosting. ' + (names.length ? 'Here now: ' + names.join(', ') + '.' : 'Nobody has joined yet. Send them the invite link.') : 'Starting…') : (LV.conns.length ? 'Connected to the host.' : 'Connecting…');
+  $('lvPeople').textContent = !on ? '' : LV.host ? (LV.hostId ? 'You are hosting. ' + (names.length ? 'Here now: ' + names.join(', ') + '.' : 'Nobody has joined yet. Send them the invite link.') : 'Starting…') : (!LV.conns.length ? 'Connecting…' : LV.admitted ? 'Connected to the host.' : 'Waiting for the host to let you in…');
 }
 
 /* ================= present mode ================= */
