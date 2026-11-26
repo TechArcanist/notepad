@@ -34,8 +34,10 @@ const SRI = {
   [CDN.tesseract]: 'sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F',
   [CDN.peerjs]: 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR',
   [CDN.pptx]: 'sha384-Cck14aA9cifjYolcnjebXRfWGkz5ltHMBiG4px/j8GS+xQcb7OhNQWZYyWjQ+UwQ',
-  [CDN.docx]: 'sha384-v5JwXHXYQQRi5zRcJWDssEQsr2vhTpf4uXXDq+4OV6/mtd8zOakGLqBxLpmumXKr'
+  [CDN.docx]: 'sha384-v5JwXHXYQQRi5zRcJWDssEQsr2vhTpf4uXXDq+4OV6/mtd8zOakGLqBxLpmumXKr',
+  'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js': 'sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG'
 };
+CDN.jszip = 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
 const SIZES = { a5: ['A5', 148, 210], a4: ['A4', 210, 297], a3: ['A3', 297, 420], letter: ['US Letter', 215.9, 279.4], legal: ['US Legal', 215.9, 355.6], slide: ['Slide 16:9', 142.9, 254], board: ['Whiteboard', 420, 594], bigboard: ['Big whiteboard', 594, 841] };
 const INF_W = 3200, INF_H = 2400;
 const PAPERS = { grid: 'Graph paper (5 mm)', fine: 'Fine graph (2 mm)', dots: 'Dot grid', lined: 'Lined', narrow: 'Narrow lined', cornell: 'Cornell notes', iso: 'Isometric', music: 'Music staff', plain: 'Plain' };
@@ -107,6 +109,7 @@ const I = {
   timer: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2.5M9.5 3h5"/>',
   tag: '<path d="M3.5 12.5V4.5a1 1 0 011-1h8l8 8-9 9z"/><circle cx="8" cy="8" r="1.4"/>',
   history: '<path d="M4 12a8 8 0 102.3-5.6L4 8.7"/><path d="M4 4v4.7h4.7M12 8v4l3 2"/>',
+  command: '<path d="M9 6H7.5A2.5 2.5 0 1110 3.5V20.5A2.5 2.5 0 117.5 18H16.5A2.5 2.5 0 1114 20.5V3.5A2.5 2.5 0 1116.5 6H7.5"/>',
   rect: '<rect x="4" y="6" width="16" height="12" rx="1"/>', round: '<rect x="4" y="6" width="16" height="12" rx="4"/>',
   ellipse: '<ellipse cx="12" cy="12" rx="8.5" ry="6.5"/>', tri: '<path d="M12 4.5l8.5 15h-17z"/>', rtri: '<path d="M5 4.5v15h15z"/><path d="M5 16h3v3.5"/>',
   diamond: '<path d="M12 3.5l8.5 8.5-8.5 8.5L3.5 12z"/>', star: '<path d="M12 3.5l2.6 5.5 6 .7-4.4 4.1 1.2 6-5.4-3-5.4 3 1.2-6L3.4 9.7l6-.7z"/>',
@@ -114,6 +117,92 @@ const I = {
   axes: '<path d="M12 3v18M3 12h18M9.5 5.5L12 3l2.5 2.5M18.5 9.5L21 12l-2.5 2.5"/>'
 };
 const icon = n => '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + (I[n] || '') + '</svg>';
+
+/* ================= languages ================= */
+const LANG = (() => { try { return localStorage.getItem('np-lang') || ((navigator.language || '').toLowerCase().startsWith('hi') ? 'hi' : 'en'); } catch (_) { return 'en'; } })();
+const HI = {
+  'Select, move, resize, rotate': 'चुनें, खिसकाएँ, आकार बदलें, घुमाएँ', 'Lasso: draw around things to select them': 'लैसो: चुनने के लिए चीज़ों के चारों ओर घेरा बनाएँ', 'Pan the page': 'पेज खिसकाएँ',
+  'Pen': 'पेन', 'Fountain pen: thicker when slow': 'फ़ाउंटेन पेन: धीरे लिखने पर मोटा', 'Highlighter': 'हाइलाइटर', 'Eraser': 'रबर', 'Shapes and lines': 'आकृतियाँ और रेखाएँ',
+  'Text: click and type': 'टेक्स्ट: क्लिक करें और टाइप करें', 'Sticky note': 'स्टिकी नोट', 'Insert': 'डालें', 'Study': 'पढ़ाई', 'Voice': 'आवाज़',
+  'Insert: pictures, camera, paste, table, stickers, formula, graph': 'डालें: चित्र, कैमरा, पेस्ट, तालिका, स्टिकर, सूत्र, ग्राफ़',
+  'Study: tape, flashcards, zoom writing box, laser pointer': 'पढ़ाई: टेप, फ़्लैशकार्ड, ज़ूम लेखन बॉक्स, लेज़र पॉइंटर', 'Voice: record audio, voice typing, read aloud': 'आवाज़: ऑडियो रिकॉर्ड, बोलकर टाइपिंग, पढ़कर सुनाना',
+  'Pictures from your device': 'आपके डिवाइस से चित्र', 'Take a photo (straightens like a scanner)': 'फ़ोटो लें (स्कैनर की तरह सीधा करता है)', 'Paste': 'पेस्ट करें', 'Table': 'तालिका',
+  'Stickers and symbols': 'स्टिकर और चिह्न', 'Formula / equation': 'सूत्र / समीकरण', 'Graph plotter': 'ग्राफ़ बनाएँ', 'Study tape: cover and reveal': 'स्टडी टेप: ढकें और दिखाएँ',
+  'Quiz me with flashcards': 'फ़्लैशकार्ड से अभ्यास', 'Zoom writing box': 'ज़ूम लेखन बॉक्स', 'Laser pointer': 'लेज़र पॉइंटर', 'Record audio notes': 'ऑडियो नोट रिकॉर्ड करें',
+  'Voice typing': 'बोलकर टाइपिंग', 'Read typed text aloud': 'टाइप किया पाठ पढ़कर सुनाएँ',
+  'Notebooks': 'नोटबुक', 'Page': 'पेज', 'Present': 'प्रस्तुत करें', 'Save / Export': 'सेव / एक्सपोर्ट', 'Focus': 'फ़ोकस', 'Cloud': 'क्लाउड', 'Sign in': 'साइन इन',
+  'Synced': 'सिंक हो गया', 'Syncing…': 'सिंक हो रहा है…', 'Live': 'लाइव', 'Saved': 'सेव हो गया', 'Saving…': 'सेव हो रहा है…',
+  'Your notebooks, folders and tags': 'आपकी नोटबुक, फ़ोल्डर और टैग', 'Search all notes': 'सभी नोट्स खोजें', 'Show or hide page list': 'पेज सूची दिखाएँ या छिपाएँ',
+  'Previous page': 'पिछला पेज', 'Next page': 'अगला पेज', 'Add a blank page after this one': 'इसके बाद खाली पेज जोड़ें', 'Undo': 'पूर्ववत करें', 'Redo': 'फिर से करें',
+  'Zoom out': 'ज़ूम घटाएँ', 'Zoom in': 'ज़ूम बढ़ाएँ', 'Fit to window': 'विंडो में फ़िट करें', 'Help and shortcuts': 'मदद और शॉर्टकट', 'Find any command': 'कोई भी कमांड खोजें',
+  'Focus timer': 'फ़ोकस टाइमर', 'Present full screen': 'पूरी स्क्रीन पर प्रस्तुत करें',
+  'Save this page as PDF': 'यह पेज PDF में सेव करें', 'Save all pages as PDF': 'सभी पेज PDF में सेव करें', 'Save this page as picture (PNG)': 'यह पेज चित्र (PNG) में सेव करें', 'Print…': 'प्रिंट करें…',
+  'Share a view-only link…': 'केवल-देखने वाला लिंक साझा करें…', 'Export as PowerPoint (.pptx)': 'PowerPoint (.pptx) में एक्सपोर्ट करें', 'Export as Word (.docx)': 'Word (.docx) में एक्सपोर्ट करें',
+  'Export as Markdown with pictures (.zip)': 'चित्रों सहित Markdown (.zip) में एक्सपोर्ट करें', 'Export all pages as pictures (.zip)': 'सभी पेज चित्रों (.zip) में एक्सपोर्ट करें',
+  'Download notebook file (to share or back up)': 'नोटबुक फ़ाइल डाउनलोड करें (साझा या बैकअप के लिए)', 'Open notebook file…': 'नोटबुक फ़ाइल खोलें…', 'Import a PDF to write on…': 'लिखने के लिए PDF आयात करें…', 'Import pictures as pages…': 'चित्रों को पेज के रूप में आयात करें…',
+  'Size': 'आकार', 'Opacity': 'पारदर्शिता', 'Fill': 'भराव', 'None': 'कोई नहीं', 'Light': 'हल्का', 'Solid': 'ठोस', 'Dashed': 'डैश वाली', 'Snap to grid': 'ग्रिड पर चिपकाएँ',
+  'Whole strokes': 'पूरी लकीरें', 'Partial (rub out)': 'आंशिक (रगड़कर मिटाएँ)', 'Auto-shapes': 'ऑटो-आकृतियाँ', 'Ruler': 'रूलर', 'Protractor': 'चाँदा', 'Stylus only': 'केवल स्टाइलस',
+  'Note': 'नोट', 'Left': 'बाएँ', 'Centre': 'बीच', 'Right': 'दाएँ', 'Pages': 'पेज', '★ Bookmarks': '★ बुकमार्क', '★ Bookmarked pages': '★ बुकमार्क किए पेज',
+  'Arrange': 'व्यवस्थित करें', 'To front': 'सबसे आगे', 'Forward': 'आगे', 'Backward': 'पीछे', 'To back': 'सबसे पीछे', 'Duplicate': 'दोहराएँ', 'Lock': 'लॉक', 'Unlock': 'अनलॉक',
+  'Delete': 'हटाएँ', 'Group': 'समूह बनाएँ', 'Ungroup': 'समूह तोड़ें', 'Rotate': 'घुमाएँ', 'Flip ↔': 'उलटें ↔', 'Flip ↕': 'उलटें ↕', 'Align and space': 'संरेखण और दूरी',
+  'Colour': 'रंग', 'Line': 'रेखा', 'Thickness': 'मोटाई', 'Shape': 'आकृति', 'Dashed outline': 'डैश वाली रूपरेखा', 'Text': 'टेक्स्ट', 'Edit text': 'टेक्स्ट बदलें',
+  'Picture': 'चित्र', 'Crop…': 'क्रॉप करें…', 'Reset all': 'सब रीसेट करें', 'Fit page width': 'पेज की चौड़ाई में फ़िट', 'Fill page': 'पूरा पेज भरें', 'Quick looks': 'झटपट रूप',
+  'Adjust': 'समायोजन', 'Brightness': 'चमक', 'Contrast': 'कंट्रास्ट', 'Saturation': 'रंग गहराई', 'Hue': 'रंगत', 'Black & white': 'श्वेत-श्याम', 'Sepia': 'सीपिया', 'Invert': 'उलटे रंग',
+  'Blur': 'धुंधला', 'Remove white': 'सफ़ेद हटाएँ', 'Frame': 'फ़्रेम', 'Border': 'किनारा', 'Border colour': 'किनारे का रंग', 'Round corners': 'गोल कोने', 'Drop shadow': 'परछाईं',
+  'Save picture as PNG': 'चित्र PNG में सेव करें', 'Handwriting': 'लिखावट', 'Convert to text…': 'टेक्स्ट में बदलें…', 'Tidy handwriting': 'लिखावट साफ़ करें',
+  'Works best with neat, printed handwriting.': 'साफ़, अलग-अलग अक्षरों वाली लिखावट पर सबसे अच्छा काम करता है।', 'Link': 'लिंक', 'No link': 'कोई लिंक नहीं', 'A web address…': 'वेब पता…',
+  'Open link': 'लिंक खोलें', 'Study tape': 'स्टडी टेप', 'Reveal': 'दिखाएँ', 'Cover again': 'फिर ढकें', 'Reveal all on page': 'पेज पर सब दिखाएँ', 'Cover all on page': 'पेज पर सब ढकें',
+  'Straighten (scan)…': 'सीधा करें (स्कैन)…', 'Remove background (AI)': 'बैकग्राउंड हटाएँ (AI)', 'Read text in picture': 'चित्र में लिखा पढ़ें', 'Show text in picture': 'चित्र का टेक्स्ट दिखाएँ',
+  'Audio': 'ऑडियो', 'Formula': 'सूत्र', 'Edit formula…': 'सूत्र बदलें…', 'Graph': 'ग्राफ़', 'Edit graph…': 'ग्राफ़ बदलें…', 'Sticker': 'स्टिकर', 'Handwriting ': 'लिखावट',
+  'Add a formula': 'सूत्र जोड़ें', 'Cancel': 'रद्द करें', 'Close': 'बंद करें', 'Done': 'हो गया', 'Plot a graph': 'ग्राफ़ बनाएँ', 'Insert graph': 'ग्राफ़ डालें', 'Crop picture': 'चित्र क्रॉप करें',
+  'Apply crop': 'क्रॉप लागू करें', 'Page settings': 'पेज सेटिंग', 'Paper size': 'कागज़ का आकार', 'Orientation': 'दिशा', 'Paper style': 'कागज़ की शैली', 'Paper colour': 'कागज़ का रंग',
+  'Clear this page': 'यह पेज साफ़ करें', 'Use for all pages': 'सभी पेजों पर लागू करें', 'Your notebooks': 'आपकी नोटबुक', 'New notebook': 'नई नोटबुक', 'Open': 'खोलें', 'Rename': 'नाम बदलें',
+  'Folder': 'फ़ोल्डर', 'Tags': 'टैग', 'History': 'इतिहास', 'Set password': 'पासवर्ड लगाएँ', 'Search your notes': 'अपने नोट्स खोजें', 'Search all notebooks': 'सभी नोटबुक में खोजें',
+  'Start a page from a template': 'टेम्पलेट से पेज शुरू करें', 'Got it': 'समझ गया', 'NotePad Studio: quick guide': 'NotePad Studio: त्वरित गाइड', 'Take the 1-minute tour': '1 मिनट का टूर लें',
+  'Language': 'भाषा', 'Live session': 'लाइव सत्र', 'Start a live session': 'लाइव सत्र शुरू करें', 'Your name': 'आपका नाम', 'Study flashcards': 'फ़्लैशकार्ड से पढ़ाई', 'Start': 'शुरू करें',
+  'Show answer': 'उत्तर दिखाएँ', 'Knew it': 'आता था', "Didn't know it, ask again": 'नहीं आता था, फिर पूछें', 'Study again': 'फिर से पढ़ें', 'Add a flashcard table page': 'फ़्लैशकार्ड तालिका वाला पेज जोड़ें',
+  'Shuffle': 'मिलाएँ', 'Cards from': 'कार्ड यहाँ से', 'This page': 'यह पेज', 'The whole notebook': 'पूरी नोटबुक', 'Version history': 'संस्करण इतिहास',
+  'Straighten a photo of a page': 'पेज की फ़ोटो सीधी करें', 'Straighten': 'सीधा करें', 'Reset corners': 'कोने रीसेट करें', 'Look': 'रूप', 'Transcript': 'प्रतिलेख', 'Transcribe': 'लिखित में बदलें',
+  'Copy text': 'टेक्स्ट कॉपी करें', 'Add to page as text': 'पेज पर टेक्स्ट के रूप में जोड़ें', 'Handwriting to text': 'लिखावट से टेक्स्ट', 'Add as text below': 'नीचे टेक्स्ट के रूप में जोड़ें',
+  'Replace handwriting': 'लिखावट बदलें', 'Record': 'रिकॉर्ड करें', 'Sign in to save your notes': 'अपने नोट्स सेव करने के लिए साइन इन करें', 'Already connected on another device?': 'दूसरे डिवाइस पर पहले से जुड़े हैं?',
+  'Sync now': 'अभी सिंक करें', 'Disconnect': 'डिस्कनेक्ट करें', 'Open repository': 'रिपॉज़िटरी खोलें', 'Share a view-only link': 'केवल-देखने वाला लिंक साझा करें', 'Copy quick link': 'त्वरित लिंक कॉपी करें',
+  'Create link with GitHub': 'GitHub से लिंक बनाएँ', 'Someone wants to join': 'कोई जुड़ना चाहता है', 'Let them in': 'आने दें', "Don't allow": 'अनुमति न दें', 'Stop timer': 'टाइमर रोकें',
+  'Custom': 'अपना', 'min': 'मिनट', 'Choose rows × columns': 'पंक्तियाँ × कॉलम चुनें', 'Skip tour': 'टूर छोड़ें', 'Back': 'पीछे', 'Next': 'आगे', 'Finish': 'समाप्त', 'Step': 'चरण',
+  'Nothing found': 'कुछ नहीं मिला', '1 · Create my notes repository': '1 · मेरी नोट्स रिपॉज़िटरी बनाएँ', '2 · Connect with GitHub': '2 · GitHub से जोड़ें',
+  'Welcome to NotePad Studio! Want a 1-minute tour?': 'NotePad Studio में आपका स्वागत है! 1 मिनट का टूर लें?', 'Take the tour': 'टूर लें',
+  'Sign in with GitHub to add more pages. It’s free, and your notes are saved privately on your own GitHub.': 'और पेज जोड़ने के लिए GitHub से साइन इन करें। यह मुफ़्त है, और आपके नोट्स आपके अपने GitHub पर निजी रूप से सेव होते हैं।',
+  'Your tools': 'आपके टूल', 'Pen, fountain pen, highlighter, eraser, shapes, text and sticky notes. The three buttons at the bottom open more: Insert, Study and Voice.': 'पेन, फ़ाउंटेन पेन, हाइलाइटर, रबर, आकृतियाँ, टेक्स्ट और स्टिकी नोट। नीचे के तीन बटन और टूल खोलते हैं: डालें, पढ़ाई और आवाज़।',
+  'Colours and sizes': 'रंग और आकार', 'Pick a colour and thickness here. The small round buttons are pen presets: click + to save your favourite pen.': 'यहाँ रंग और मोटाई चुनें। छोटे गोल बटन पेन प्रीसेट हैं: अपना पसंदीदा पेन सेव करने के लिए + दबाएँ।',
+  'Your page': 'आपका पेज', 'Write or draw anywhere. Paste screenshots, photos or LaTeX formulas straight onto it with Ctrl+V.': 'कहीं भी लिखें या बनाएँ। Ctrl+V से स्क्रीनशॉट, फ़ोटो या LaTeX सूत्र सीधे पेस्ट करें।',
+  'Pictures, camera (it straightens photos of pages), tables, stickers, formulas and graphs.': 'चित्र, कैमरा (पेज की फ़ोटो सीधी करता है), तालिका, स्टिकर, सूत्र और ग्राफ़।',
+  'Study tools': 'पढ़ाई के टूल', 'Cover answers with study tape, quiz yourself with flashcards, or use the zoom box to write neatly.': 'उत्तरों को स्टडी टेप से ढकें, फ़्लैशकार्ड से अभ्यास करें, या साफ़ लिखने के लिए ज़ूम बॉक्स का उपयोग करें।',
+  'Save and share': 'सेव और साझा करें', 'Everything saves by itself. From here you can export PDF, Word or PowerPoint, print, or share a view-only link.': 'सब कुछ अपने आप सेव होता है। यहाँ से PDF, Word या PowerPoint एक्सपोर्ट करें, प्रिंट करें, या केवल-देखने वाला लिंक साझा करें।',
+  'Your notes everywhere': 'आपके नोट्स हर जगह', 'Sign in with GitHub (free) to save notebooks privately on your own GitHub and open them on any device.': 'नोटबुक को अपने GitHub पर निजी रूप से सेव करने और किसी भी डिवाइस पर खोलने के लिए GitHub से (मुफ़्त) साइन इन करें।',
+  'Find anything': 'कुछ भी खोजें', 'Press Ctrl+K and type what you want: “table”, “PDF”, “timer”… Press ? any time for help.': 'Ctrl+K दबाएँ और जो चाहिए वह टाइप करें: “table”, “PDF”, “timer”… मदद के लिए कभी भी ? दबाएँ।'
+};
+const t = s => (LANG === 'hi' && HI[s]) || s;
+function trStr(s) { // translate a whole string, keeping a trailing "(shortcut)" if there is one
+  if (LANG !== 'hi' || !s) return s;
+  const k = s.trim(); if (HI[k]) return s.replace(k, HI[k]);
+  const m = k.match(/^(.*?)(\s*\([^()]*\))$/); if (m && HI[m[1]]) return HI[m[1]] + m[2];
+  return s;
+}
+function translateTree(root) {
+  if (LANG !== 'hi' || !root) return;
+  if (root.nodeType === 3) { const v = trStr(root.nodeValue); if (v !== root.nodeValue) root.nodeValue = v; return; }
+  if (root.nodeType !== 1) return;
+  ['title', 'placeholder', 'aria-label'].forEach(a => { const v = root.getAttribute && root.getAttribute(a); if (v) { const n = trStr(v); if (n !== v) root.setAttribute(a, n); } });
+  root.childNodes.forEach(translateTree);
+}
+function startTranslation() {
+  if (LANG !== 'hi') return;
+  document.documentElement.lang = 'hi'; translateTree(document.body);
+  new MutationObserver(ms => ms.forEach(m => {
+    if (m.type === 'childList') m.addedNodes.forEach(translateTree);
+    else if (m.type === 'attributes') translateTree(m.target);
+  })).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['title', 'placeholder', 'aria-label'] });
+}
+function setLang(l) { try { localStorage.setItem('np-lang', l); } catch (_) { /* private mode */ } location.reload(); }
 
 /* ================= helpers ================= */
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-5);
@@ -147,8 +236,8 @@ function loadScript(src) {
 }
 let toastT = 0;
 function toast(msg, action, fn, ms) {
-  $('toastt').textContent = msg; const b = $('toastb');
-  if (action) { b.hidden = false; b.textContent = action; b.onclick = () => { $('toast').hidden = true; fn(); }; } else b.hidden = true;
+  $('toastt').textContent = t(msg); const b = $('toastb');
+  if (action) { b.hidden = false; b.textContent = t(action); b.onclick = () => { $('toast').hidden = true; fn(); }; } else b.hidden = true;
   $('toast').hidden = false; clearTimeout(toastT);
   toastT = setTimeout(() => { $('toast').hidden = true; }, ms || (action ? 7000 : 3500));
 }
@@ -954,21 +1043,48 @@ function cleanItems(list) {
 }
 
 /* ================= tools ================= */
+// The left toolbar: everyday tools stay visible; the rest live in three groups so it isn't crowded.
 const TOOLS = [['select', 'Select, move, resize, rotate (V)'], ['lasso', 'Lasso: draw around things to select them (Q)'], ['hand', 'Pan the page (H, or hold Space)'], '|',
-  ['pen', 'Pen (P)'], ['brush', 'Fountain pen: thicker when slow (B)'], ['hl', 'Highlighter (M)'], ['erase', 'Eraser (E)'], ['laser', 'Laser pointer for presenting (K)'], '|',
-  ['shape', 'Shapes and lines (S)'], ['text', 'Text: click and type (T)'], ['sticky', 'Sticky note (N)'], ['@table', 'Table'], ['@sticker', 'Stickers and symbols'], ['tape', 'Study tape: cover answers, tap to reveal (U)'], '|',
-  ['@image', 'Insert pictures'], ['@camera', 'Take a photo (straighten it like a scanner)'], ['@paste', 'Paste from clipboard (Ctrl+V)'], ['@formula', 'Formula / equation (F)'], ['@graph', 'Graph plotter (G)'], '|',
-  ['@audio', 'Record audio notes'], ['@dictate', 'Voice typing: speak and it types'], ['@speak', 'Read typed text aloud'], ['@zoombox', 'Zoom writing box: write big, it lands small'], ['@study', 'Study flashcards']];
+  ['pen', 'Pen (P)'], ['brush', 'Fountain pen: thicker when slow (B)'], ['hl', 'Highlighter (M)'], ['erase', 'Eraser (E)'], '|',
+  ['shape', 'Shapes and lines (S)'], ['text', 'Text: click and type (T)'], ['sticky', 'Sticky note (N)'], '|',
+  { group: 'insert', icon: 'image', label: 'Insert', title: 'Insert: pictures, camera, paste, table, stickers, formula, graph', items: [['@image', 'Pictures from your device'], ['@camera', 'Take a photo (straightens like a scanner)'], ['@paste', 'Paste', 'Ctrl+V'], ['@table', 'Table'], ['@sticker', 'Stickers and symbols'], ['@formula', 'Formula / equation', 'F'], ['@graph', 'Graph plotter', 'G']] },
+  { group: 'study', icon: 'study', label: 'Study', title: 'Study: tape, flashcards, zoom writing box, laser pointer', items: [['tape', 'Study tape: cover and reveal', 'U'], ['@study', 'Quiz me with flashcards'], ['@zoombox', 'Zoom writing box'], ['laser', 'Laser pointer', 'K']] },
+  { group: 'voice', icon: 'audio', label: 'Voice', title: 'Voice: record audio, voice typing, read aloud', items: [['@audio', 'Record audio notes'], ['@dictate', 'Voice typing'], ['@speak', 'Read typed text aloud']] }];
+const GROUP_OF = {};
+function railAction(name, act, anchor) { if (act) ACTIONS[name](anchor); else if (name === 'shape') toggleShapeMenu(anchor); else setTool(name); }
 function buildRail() {
-  const rail = $('rail');
+  const rail = $('rail'), pop = $('railPop');
   TOOLS.forEach(t => {
     if (t === '|') { rail.append(h('hr')); return; }
+    if (t.group) {
+      const gb = h('button', { class: 'ib grp-btn', id: 'g-' + t.group, title: t.title, 'aria-label': t.title, 'aria-haspopup': 'true', 'aria-pressed': 'false', html: icon(t.icon) });
+      const box = h('div', { 'data-group': t.group, hidden: true }, h('h5', { text: t.label }));
+      t.items.forEach(([id, label, key]) => {
+        const act = id[0] === '@', name = act ? id.slice(1) : id;
+        GROUP_OF[name] = t.group;
+        const b = h('button', { type: 'button', id: 't-' + name, 'data-tool': act ? null : name, role: 'menuitem', html: icon(name) + '<span>' + label + '</span>' + (key ? '<kbd>' + key + '</kbd>' : '') });
+        b.onclick = () => { pop.hidden = true; railAction(name, act, gb); };
+        box.append(b);
+      });
+      pop.append(box);
+      gb.onclick = () => {
+        if (!pop.hidden && pop.dataset.open === t.group) { pop.hidden = true; return; }
+        [...pop.children].forEach(c => { c.hidden = c.dataset.group !== t.group; }); pop.dataset.open = t.group; popNear(pop, gb);
+      };
+      rail.append(gb);
+      return;
+    }
     const [id, title] = t, act = id[0] === '@', name = act ? id.slice(1) : id;
-    const b = h('button', { class: 'ib', id: 't-' + name, title, 'aria-label': title, html: icon(name) });
+    const b = h('button', { class: 'ib', id: 't-' + name, title, 'aria-label': title, html: icon(name), 'data-tool': act ? null : name });
     if (!act) b.setAttribute('aria-pressed', 'false');
-    b.onclick = act ? () => ACTIONS[name](b) : () => { if (name === 'shape') toggleShapeMenu(b); else setTool(name); };
+    b.onclick = () => railAction(name, act, b);
     rail.append(b);
   });
+  // show a red dot on a group while something inside it is recording or switched on
+  new MutationObserver(() => {
+    TOOLS.filter(t => t.group).forEach(t => { $('g-' + t.group).classList.toggle('rec', !!pop.querySelector('[data-group="' + t.group + '"] .recording, [data-group="' + t.group + '"] .on')); });
+  }).observe(pop, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  document.addEventListener('pointerdown', e => { if (!pop.hidden && !e.target.closest('#railPop,.grp-btn')) pop.hidden = true; });
   const menu = $('shapeMenu');
   Object.keys(SHAPES).forEach(s => {
     menu.append(h('button', { 'data-s': s, role: 'menuitem', html: icon(s) + '<span>' + SHAPES[s] + '</span>', onclick: () => { menu.hidden = true; setShape(s); } }));
@@ -994,7 +1110,8 @@ function setTool(t) {
   finishEdit();
   tool = t;
   document.body.className = document.body.className.replace(/\bt-\w+/g, '').trim() + ' t-' + t;
-  document.querySelectorAll('#rail [aria-pressed]').forEach(b => b.setAttribute('aria-pressed', b.id === 't-' + t));
+  document.querySelectorAll('[data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === t));
+  document.querySelectorAll('.grp-btn').forEach(b => b.setAttribute('aria-pressed', 'g-' + GROUP_OF[t] === b.id));
   if (t !== 'select' && t !== 'lasso' && sel.length) { sel = []; buildProps(); }
   const sk = SIZEKEY[t]; if (sk) { $('size').max = t === 'erase' || t === 'hl' ? 80 : 40; $('size').value = sizes[sk]; $('sizev').textContent = sizes[sk]; }
   if (t === 'text' || t === 'sticky') syncTextBar(null);
@@ -2061,6 +2178,7 @@ function buildProps() {
   const inkSel = sel.filter(i => i.k === 'stroke' && !i.erase && !i.hl);
   if (inkSel.length) {
     box.append(sec('Handwriting', row(btn('Convert to text…', convertInk, 'primary', 'Read the selected handwriting and turn it into typed text')),
+      row(btn('Tidy handwriting', tidyInk, '', 'Smooth shaky strokes and straighten wobbly lines')),
       h('p', { class: 'small muted', text: 'Works best with neat, printed handwriting.' })));
   }
   const tapes = sel.filter(i => i.k === 'tape');
@@ -2104,6 +2222,7 @@ function buildProps() {
       box.append(sec('Picture',
         it.kind === 'sticker' ? null : row(btn('Straighten (scan)…', () => openScan(it), '', 'Flatten a photo of a page taken at an angle')),
         it.kind === 'sticker' ? null : row(btn('Remove background (AI)', () => removeBackground(it), '', 'Cut out the main subject of a photo. Runs on your device.')),
+        it.kind === 'sticker' ? null : row(btn(it.ocr ? 'Show text in picture' : 'Read text in picture', () => readPicture(it), '', 'Find printed text in this picture so you can copy it and search for it')),
         row(btn('Crop…', () => openCrop(it), 'primary'), btn('Reset all', () => change(() => { it.fx = null; it.crop = null; it.flipH = it.flipV = false; it.border = 0; it.radius = 0; it.shadow = false; const im = getImg(it.src); if (im) it.h = it.w * im.naturalHeight / im.naturalWidth; }, true))),
         row(btn('Fit page width', () => change(() => { const r = it.h / it.w, vw = P().inf ? view.w : P().w; it.w = vw - 40; it.h = it.w * r; it.x = (P().inf ? view.x : 0) + 20; it.rot = 0; }, true)), P().inf ? null : btn('Fill page', () => change(() => { it.x = 0; it.y = 0; it.w = P().w; it.h = P().h; it.rot = 0; }, true), '', 'Stretch to cover the whole page'))));
       const ps = select(Object.fromEntries(Object.entries(PRESETS).map(([k, v]) => [k, v[0]])), '', v => change(() => { it.fx = Object.assign({}, FX0, PRESETS[v][1], { opacity: fx.opacity }); }, true), 'Filter preset');
@@ -2142,15 +2261,20 @@ function saveItemImage(it) {
 /* ================= pages ================= */
 const thumbLayer = document.createElement('canvas');
 let thT = 0;
-function paintThumb(c, pg) {
+function sizeThumb(c, pg) {
   const v = pageView(pg), tw = 132, k = tw / v.w;
   c.width = Math.round(v.w * k * 1.5); c.height = Math.round(v.h * k * 1.5); c.style.width = tw + 'px'; c.style.height = Math.round(v.h * k) + 'px';
-  paintPage(c.getContext('2d'), pg, k * 1.5, { layer: thumbLayer, view: v });
+  return { v, k };
 }
+function paintThumb(c, pg) { const { v, k } = sizeThumb(c, pg); paintPage(c.getContext('2d'), pg, k * 1.5, { layer: thumbLayer, view: v }); }
+// Big notebooks: only draw a page thumbnail when it scrolls into view.
+const thumbIO = window.IntersectionObserver ? new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return; const c = e.target; thumbIO.unobserve(c); const pg = pages[+c.dataset.i]; if (pg) paintThumb(c, pg);
+}), { root: $('plist'), rootMargin: '400px' }) : null;
 function buildPages() {
   ui();
   if (!document.body.classList.contains('show-pages')) return;
-  const list = $('plist'); list.innerHTML = '';
+  const list = $('plist'); if (thumbIO) thumbIO.disconnect(); list.innerHTML = '';
   const fs = $('pfilter'), fv = fs.value, tags = [...new Set(pages.flatMap(p => p.tags || []))].sort();
   fs.innerHTML = ''; fs.append(h('option', { value: '', text: 'All pages (' + pages.length + ')' }), h('option', { value: '★', text: '★ Bookmarked pages' }));
   tags.forEach(t => fs.append(h('option', { value: '#' + t, text: '#' + t })));
@@ -2159,7 +2283,8 @@ function buildPages() {
   pages.forEach((pg, i) => {
     if (f === '★' && !pg.mark) return;
     if (f.startsWith('#') && !(pg.tags || []).includes(f.slice(1))) return;
-    const c = document.createElement('canvas'); paintThumb(c, pg);
+    const c = document.createElement('canvas'); c.dataset.i = i;
+    if (thumbIO) { sizeThumb(c, pg); thumbIO.observe(c); } else paintThumb(c, pg);
     const el = h('div', { class: 'thumb' + (i === cur ? ' on' : ''), 'data-i': i, draggable: 'true', tabindex: '0', role: 'button', title: 'Double-click to name this page', 'aria-label': 'Page ' + (i + 1) + (pg.title ? ', ' + pg.title : '') + (i === cur ? ' (current)' : '') }, c, h('span', { text: (pg.mark ? '★ ' : '') + (i + 1) + (pg.inf ? ' ∞' : '') + (pg.title ? ' · ' + pg.title.slice(0, 18) : '') + ((pg.tags || []).length ? ' #' + pg.tags.join(' #') : '') }));
     el.onclick = () => goto(i);
     el.ondblclick = () => { if (viewOnly) return; const t = prompt('Name for page ' + (i + 1) + ' (leave empty for none)', pg.title || ''); if (t === null) return; pg.title = t.trim(); buildPages(); dirty(); };
@@ -2389,6 +2514,7 @@ function pageTexts(pg) {
     else if (it.k === 'table') t = it.cells.map(r => r.filter(Boolean).join(' · ')).filter(Boolean).join('\n');
     else if (it.k === 'image' && it.kind === 'math') t = it.tex || '';
     else if (it.k === 'image' && it.kind === 'graph') t = (it.spec && it.spec.fns) || '';
+    else if (it.k === 'image' && it.ocr) t = it.ocr;
     if (t && t.trim()) out.push({ t, i });
   });
   if (pg.ptext) out.push({ t: pg.ptext, i: -1 });
@@ -2419,11 +2545,12 @@ async function runSearch() {
       pageTexts(pg).forEach(e => { const low = e.t.toLowerCase(); if (words.every(w => low.includes(w))) res.push({ b, page: pi, idx: e.i, text: e.t }); });
       if (pg.htext && words.every(w => pg.htext.toLowerCase().includes(w))) res.push({ b, page: pi, idx: -3, text: pg.htext });
     });
+    (b.audio || []).forEach(a => { if (a.text && words.every(w => a.text.toLowerCase().includes(w))) res.push({ b, page: 0, idx: -5, text: a.text, audio: a.id, aname: a.name }); });
     if (res.length > 300) break;
   }
   $('scount').textContent = (res.length ? res.length + ' result' + (res.length === 1 ? '' : 's') : 'No results') + (lockedN ? ' · ' + lockedN + ' locked notebook' + (lockedN > 1 ? 's' : '') + ' not searched' : '');
   res.slice(0, 200).forEach(r => {
-    const where = h('span', { class: 'where', text: (r.b.name || 'Untitled') + (r.idx === -2 ? ' · notebook' : ' › page ' + (r.page + 1) + (r.idx === -1 ? ' (PDF text)' : r.idx === -3 ? ' (handwriting)' : r.idx === -4 ? ' (page name / tags)' : '')) });
+    const where = h('span', { class: 'where', text: (r.b.name || 'Untitled') + (r.idx === -2 ? ' · notebook' : r.idx === -5 ? ' · recording “' + r.aname + '”' : ' › page ' + (r.page + 1) + (r.idx === -1 ? ' (PDF text)' : r.idx === -3 ? ' (handwriting)' : r.idx === -4 ? ' (page name / tags)' : '')) });
     const b = h('button', { type: 'button' }, where); markText(b, r.text, words);
     b.onclick = () => openResult(r);
     ul.append(h('li', null, b));
@@ -2432,6 +2559,7 @@ async function runSearch() {
 async function openResult(r) {
   $('dSearch').close();
   if (r.b.id !== book.id) { await saveNow(); const fresh = await DB.get(r.b.id).catch(() => null); if (!await openRecord(fresh || r.b)) return; }
+  if (r.idx === -5) { const a = (book.audio || []).find(x => x.id === r.audio); if (a) { refreshAudio(a.id); showTranscript(a, $('sq').value.trim().toLowerCase().split(/\s+/)[0]); } return; }
   goto(r.page);
   if (r.idx >= 0) { const it = P().items[r.idx]; if (it) { setTool('select'); sel = [it]; buildProps(); const c = center(it); scrollToWorld(c[0], c[1]); redraw(); } }
 }
@@ -2762,8 +2890,8 @@ async function deriveKey(pw, salt) {
   return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 250000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 }
 const audioData = new Map();
-async function audioToData(list) { return Promise.all(list.map(async a => { let d = audioData.get(a.id); if (!d) { d = await blobToDataURL(a.blob); audioData.set(a.id, d); } return { id: a.id, name: a.name, mime: a.mime, dur: a.dur, data: d }; })); }
-async function audioFromData(list) { const out = []; for (const a of list) { try { out.push({ id: a.id, name: a.name, mime: a.mime, dur: a.dur, blob: await (await fetch(a.data)).blob() }); audioData.set(a.id, a.data); } catch (_) { /* skip */ } } return out; }
+async function audioToData(list) { return Promise.all(list.map(async a => { let d = audioData.get(a.id); if (!d) { d = await blobToDataURL(a.blob); audioData.set(a.id, d); } return { id: a.id, name: a.name, mime: a.mime, dur: a.dur, data: d, text: a.text, chunks: a.chunks }; })); }
+async function audioFromData(list) { const out = []; for (const a of list) { try { out.push({ id: a.id, name: a.name, mime: a.mime, dur: a.dur, text: typeof a.text === 'string' ? a.text : undefined, chunks: Array.isArray(a.chunks) ? a.chunks : undefined, blob: await (await fetch(a.data)).blob() }); audioData.set(a.id, a.data); } catch (_) { /* skip */ } } return out; }
 async function sealBook(b, k) {
   const payload = JSON.stringify({ pages: b.pages, audio: await audioToData(b.audio || []) });
   const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -2853,15 +2981,15 @@ async function convertInk() {
     toast('Reading handwriting…', null, null, 60000);
     const text = await recognizeInk(list); $('toast').hidden = true;
     if (!text) { toast('No words could be read. Try writing a little larger and neater.'); return; }
-    ocrCtx = { list }; $('ocrT').value = text; $('dOcr').returnValue = ''; $('dOcr').showModal(); $('ocrT').focus();
+    ocrCtx = { list }; $('ocrT').value = text; $('ocrReplace').hidden = false; $('dOcr').returnValue = ''; $('dOcr').showModal(); $('ocrT').focus();
   } catch (e) { toast(e.message || 'Could not read the handwriting.'); }
 }
 $('dOcr').addEventListener('close', () => {
   const o = ocrCtx, v = $('dOcr').returnValue; ocrCtx = null;
   if (!o || (v !== 'add' && v !== 'replace')) return;
   const text = $('ocrT').value.trim(); if (!text) return;
-  const strokes = o.list.filter(i => i.k === 'stroke'), b = groupBox(strokes), lines = text.split('\n').length;
-  const it = { k: 'text', text, font: st.tfont, size: clamp(Math.round((b.y1 - b.y0) / lines / 1.45), 14, 48), color: (strokes[0] && strokes[0].color) || st.color, bold: false, italic: false, align: 'left', bg: 'none', rot: 0, x: b.x0, y: v === 'replace' ? b.y0 : b.y1 + 8, w: 400 };
+  const strokes = o.list.filter(i => i.k === 'stroke'), b = groupBox(o.picture ? o.list : strokes), lines = text.split('\n').length;
+  const it = { k: 'text', text, font: st.tfont, size: o.picture ? 18 : clamp(Math.round((b.y1 - b.y0) / lines / 1.45), 14, 48), color: (strokes[0] && strokes[0].color) || st.color, bold: false, italic: false, align: 'left', bg: 'none', rot: 0, x: b.x0, y: v === 'replace' ? b.y0 : b.y1 + 8, w: 400 };
   fitTextWidth(it, Math.max(b.x1 - b.x0 + 60, 220));
   commit(); if (v === 'replace') P().items = P().items.filter(i => !strokes.includes(i));
   P().items.push(it); setTool('select'); sel = [it]; buildProps(); endFast(); redraw();
@@ -2869,16 +2997,26 @@ $('dOcr').addEventListener('close', () => {
 async function indexHandwriting() {
   finishEdit(); const b = $('sidx'); b.disabled = true; let n = 0;
   try {
+    let pics = 0;
     for (let i = 0; i < pages.length; i++) {
       const pg = pages[i], strokes = pg.items.filter(it => it.k === 'stroke' && !it.erase && !it.hl);
-      if (!strokes.length) { delete pg.htext; continue; }
-      $('sidxMsg').textContent = 'Reading handwriting on page ' + (i + 1) + ' of ' + pages.length + '…';
-      const w = await getOcr(); $('toast').hidden = true;
-      const res = await w.recognize(inkCanvas(strokes));
-      pg.htext = ((res && res.data && res.data.text) || '').replace(/\s+/g, ' ').trim(); n++;
+      $('sidxMsg').textContent = 'Reading page ' + (i + 1) + ' of ' + pages.length + '…';
+      if (strokes.length) {
+        const w = await getOcr(); $('toast').hidden = true;
+        const res = await w.recognize(inkCanvas(strokes));
+        pg.htext = ((res && res.data && res.data.text) || '').replace(/\s+/g, ' ').trim(); n++;
+      } else delete pg.htext;
+      for (const it of pg.items) { // printed text inside photos and screenshots (not PDF pages: their text is already known)
+        if (it.k !== 'image' || it.ocr || ['math', 'graph', 'sticker', 'pdf'].includes(it.kind)) continue;
+        const src = processed(it); if (!src) continue;
+        const w = await getOcr(); $('toast').hidden = true;
+        const c = document.createElement('canvas'), s = Math.min(1, 2400 / Math.max(src.width, src.height)); c.width = Math.round(src.width * s); c.height = Math.round(src.height * s);
+        const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height);
+        const res = await w.recognize(c); it.ocr = ((res && res.data && res.data.text) || '').replace(/\s+/g, ' ').trim(); pics++;
+      }
     }
     unsaved = true; dirty();
-    $('sidxMsg').textContent = n ? 'Done: handwriting on ' + n + ' page' + (n === 1 ? '' : 's') + ' can now be searched. Run this again after writing more.' : 'This notebook has no handwriting yet.';
+    $('sidxMsg').textContent = (n || pics) ? 'Done: ' + n + ' page' + (n === 1 ? '' : 's') + ' of handwriting and ' + pics + ' picture' + (pics === 1 ? '' : 's') + ' can now be searched. Run this again after adding more.' : 'This notebook has no handwriting or pictures yet.';
     runSearch();
   } catch (e) { $('sidxMsg').textContent = 'Could not read handwriting: ' + (e.message || e); }
   b.disabled = false;
@@ -3049,7 +3187,7 @@ async function ghPack(rec) {
     if (!a.blob) continue;
     const name = a.id + '.' + (EXT[(a.mime || '').split(';')[0]] || 'webm');
     assets.push({ path: 'audio/' + name, b64: async () => b64e(await a.blob.arrayBuffer()) });
-    audio.push({ id: a.id, name: a.name, mime: a.mime, dur: a.dur, file: name });
+    audio.push({ id: a.id, name: a.name, mime: a.mime, dur: a.dur, file: name, text: a.text, chunks: a.chunks });
   }
   return { json: JSON.stringify({ app: 'notepad-studio', version: 3, id: rec.id, name: rec.name, folder: rec.folder || '', tags: rec.tags || [], created: rec.created, updated: rec.updated, pages: pagesOut, audio }), assets };
 }
@@ -3067,7 +3205,7 @@ async function ghUnpack(doc, getAsset) {
     pagesIn.push(Object.assign({}, pg, { items }));
   }
   const audio = [];
-  for (const a of doc.audio || []) { try { audio.push({ id: a.id, name: a.name, mime: a.mime, dur: a.dur, blob: new Blob([b64d(await getAsset('audio/' + a.file))], { type: a.mime }) }); } catch (_) { /* skip */ } }
+  for (const a of doc.audio || []) { try { audio.push({ id: a.id, name: a.name, mime: a.mime, dur: a.dur, text: a.text, chunks: a.chunks, blob: new Blob([b64d(await getAsset('audio/' + a.file))], { type: a.mime }) }); } catch (_) { /* skip */ } }
   return { id: doc.id, name: doc.name, folder: doc.folder || '', tags: doc.tags || [], created: doc.created, updated: doc.updated, pages: pagesIn, audio };
 }
 async function ghSync(manual) {
@@ -3726,6 +3864,229 @@ async function restoreVersion(c, replace) {
   } catch (e) { toast('Could not open that version: ' + e.message); }
 }
 
+/* ================= first-time tour ================= */
+const TOUR = [
+  ['#rail', 'Your tools', 'Pen, fountain pen, highlighter, eraser, shapes, text and sticky notes. The three buttons at the bottom open more: Insert, Study and Voice.'],
+  ['.stylebar', 'Colours and sizes', 'Pick a colour and thickness here. The small round buttons are pen presets: click + to save your favourite pen.'],
+  ['#sheet', 'Your page', 'Write or draw anywhere. Paste screenshots, photos or LaTeX formulas straight onto it with Ctrl+V.'],
+  ['#g-insert', 'Insert', 'Pictures, camera (it straightens photos of pages), tables, stickers, formulas and graphs.'],
+  ['#g-study', 'Study tools', 'Cover answers with study tape, quiz yourself with flashcards, or use the zoom box to write neatly.'],
+  ['#exportBtn', 'Save and share', 'Everything saves by itself. From here you can export PDF, Word or PowerPoint, print, or share a view-only link.'],
+  ['#cloudBtn', 'Your notes everywhere', 'Sign in with GitHub (free) to save notebooks privately on your own GitHub and open them on any device.'],
+  ['#cmdBtn', 'Find anything', 'Press Ctrl+K and type what you want: “table”, “PDF”, “timer”… Press ? any time for help.']
+];
+let tourAt = -1;
+function startTour() { finishEdit(); if ($('dHelp').open) $('dHelp').close(); tourAt = 0; $('tour').hidden = false; showTour(); }
+function endTour() { tourAt = -1; $('tour').hidden = true; lsSet('np-toured', '1'); }
+function showTour() {
+  const [sel_, title, text] = TOUR[tourAt], el = document.querySelector(sel_);
+  if (!el || !el.getBoundingClientRect().width) { tourAt < TOUR.length - 1 ? (tourAt++, showTour()) : endTour(); return; }
+  const r = el.getBoundingClientRect(), pad = 6, hole = $('tourHole'), card = $('tourCard');
+  const hx = Math.max(4, r.left - pad), hy = Math.max(4, r.top - pad), hw = Math.min(innerWidth - 8, r.width + pad * 2), hh = Math.min(innerHeight - 8, r.height + pad * 2);
+  Object.assign(hole.style, { left: hx + 'px', top: hy + 'px', width: hw + 'px', height: hh + 'px' });
+  $('tourStep').textContent = t('Step') + ' ' + (tourAt + 1) + ' / ' + TOUR.length; $('tourTitle').textContent = t(title); $('tourText').textContent = t(text);
+  $('tourBack').disabled = tourAt === 0; $('tourNext').textContent = t(tourAt === TOUR.length - 1 ? 'Finish' : 'Next');
+  const cw = Math.min(340, innerWidth - 24), chh = card.offsetHeight || 180;
+  let cx = hx + hw + 14, cy = hy;
+  if (cx + cw > innerWidth - 8) { cx = Math.min(innerWidth - cw - 12, Math.max(12, hx)); cy = hy + hh + 14; }
+  if (cy + chh > innerHeight - 8) cy = Math.max(12, hy - chh - 14);
+  card.style.left = cx + 'px'; card.style.top = Math.max(12, Math.min(cy, innerHeight - chh - 12)) + 'px';
+}
+function wireTour() {
+  $('tourNext').onclick = () => { if (tourAt >= TOUR.length - 1) endTour(); else { tourAt++; showTour(); } };
+  $('tourBack').onclick = () => { if (tourAt > 0) { tourAt--; showTour(); } };
+  $('tourSkip').onclick = endTour; $('tourBtn').onclick = startTour;
+  window.addEventListener('resize', () => { if (tourAt >= 0) showTour(); });
+}
+
+/* ================= command palette (Ctrl+K) ================= */
+function commands() {
+  const list = [];
+  const add = (name, run, k) => list.push({ name, run, k: k || '' });
+  TOOLS.forEach(x => {
+    if (x === '|') return;
+    (x.group ? x.items : [x]).forEach(([id, title, key]) => { const act = id[0] === '@', name = act ? id.slice(1) : id; add(title.replace(/\s*\(.*\)$/, ''), () => railAction(name, act, x.group ? $('g-' + x.group) : $('t-' + name)), key || ((title.match(/\(([^)]+)\)$/) || [])[1] || '')); });
+  });
+  Object.keys(SHAPES).forEach(s => add('Shape: ' + SHAPES[s], () => setShape(s)));
+  [['pdf1', 'Save this page as PDF'], ['pdfall', 'Save all pages as PDF'], ['png', 'Save this page as a picture'], ['print', 'Print'], ['share', 'Share a view-only link'], ['pptx', 'Export as PowerPoint'], ['docx', 'Export as Word'], ['md', 'Export as Markdown'], ['imgzip', 'Export pages as pictures (zip)'], ['savefile', 'Download notebook file'], ['openfile', 'Open notebook file'], ['importpdf', 'Import a PDF'], ['importimgpages', 'Import pictures as pages']]
+    .forEach(([a, n]) => add(n, () => document.querySelector('[data-act="' + a + '"]').click()));
+  Object.keys(TEMPLATES).forEach(k => add('New page: ' + TEMPLATES[k][0], () => addTemplatePage(k)));
+  add('New blank page', addPage); add('Duplicate this page', dupPage); add('Delete this page', delPage);
+  add('Page settings (size, lines, infinite whiteboard)', openPageCfg); add('Bookmark this page', toggleBookmark);
+  add('Search notes', openSearch, 'Ctrl+F'); add('Notebooks', () => $('books').click()); add('New notebook', newNotebook);
+  add('Undo', undo, 'Ctrl+Z'); add('Redo', redo, 'Ctrl+Y'); add('Select everything', selectAll, 'Ctrl+A');
+  add('Zoom to fit', fitZoom, 'Ctrl+0'); add('Present full screen', enterPresent);
+  add('Switch light / dark theme', () => $('theme').click()); add('Show or hide page list', () => $('togglePages').click());
+  add('Ruler', () => toggleInst('ruler')); add('Protractor', () => toggleInst('prot'));
+  add('Focus timer: 25 minutes', () => { TM.focus = 25; TM.brk = 5; tmStart('focus', 25); }); add('Stop focus timer', tmStop);
+  add('Cloud / sign in with GitHub', () => openCloud()); add('Version history', openHistory); add('Live session', () => $('liveBtn').click());
+  add('Help and shortcuts', () => $('dHelp').showModal(), '?'); add('Take the tour', startTour);
+  add('Language: English', () => setLang('en')); add('भाषा: हिन्दी (Hindi)', () => setLang('hi'));
+  return list;
+}
+let cmdList = [], cmdOn = 0;
+function openCmd() { finishEdit(); $('cmdq').value = ''; renderCmd(); $('dCmd').returnValue = ''; $('dCmd').showModal(); $('cmdq').focus(); }
+function renderCmd() {
+  const q = $('cmdq').value.trim().toLowerCase(), words = q.split(/\s+/).filter(Boolean);
+  cmdList = commands().filter(c => { const n = (c.name + ' ' + t(c.name)).toLowerCase(); return words.every(w => n.includes(w)); }).slice(0, 40);
+  cmdOn = 0; const ul = $('cmdl'); ul.innerHTML = '';
+  cmdList.forEach((c, i) => {
+    const li = h('li', { role: 'option', class: i === 0 ? 'on' : '' }, h('span', { text: t(c.name) }), c.k ? h('span', { class: 'k', text: c.k }) : null);
+    li.onclick = () => runCmd(i); ul.append(li);
+  });
+  if (!cmdList.length) ul.append(h('li', { class: 'muted', text: t('Nothing found') }));
+}
+function runCmd(i) { const c = cmdList[i]; $('dCmd').close(); if (c) setTimeout(c.run, 30); }
+function wireCmd() {
+  $('cmdBtn').onclick = openCmd;
+  $('cmdq').addEventListener('input', renderCmd);
+  $('cmdq').addEventListener('keydown', e => {
+    const lis = [...$('cmdl').children];
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); cmdOn = clamp(cmdOn + (e.key === 'ArrowDown' ? 1 : -1), 0, Math.max(0, cmdList.length - 1)); lis.forEach((l, j) => l.classList.toggle('on', j === cmdOn)); if (lis[cmdOn]) lis[cmdOn].scrollIntoView({ block: 'nearest' }); }
+    if (e.key === 'Enter') { e.preventDefault(); runCmd(cmdOn); }
+  });
+}
+
+/* ================= tidy handwriting ================= */
+function smoothPts(pts) {
+  if (pts.length < 4) return pts;
+  // average each point with its neighbours (ends stay put) to take out hand shake
+  let p = pts.map((q, i) => {
+    if (i < 2 || i > pts.length - 3) return q;
+    const win = pts.slice(i - 2, i + 3), avg = k => win.reduce((s, x) => s + (x[k] || 0), 0) / win.length;
+    return q.length > 2 ? [avg(0), avg(1), avg(2)] : [avg(0), avg(1)];
+  });
+  for (let pass = 0; pass < 2; pass++) { // Chaikin corner-cutting keeps the shape but removes wobble
+    const out = [p[0]];
+    for (let i = 0; i < p.length - 1; i++) {
+      const a = p[i], b = p[i + 1], w = (a[2] != null && b[2] != null);
+      out.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25].concat(w ? [a[2] * 0.75 + b[2] * 0.25] : []));
+      out.push([a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75].concat(w ? [a[2] * 0.25 + b[2] * 0.75] : []));
+    }
+    out.push(p[p.length - 1]); p = out;
+  }
+  const keep = [p[0]]; // thin out points that are too close together
+  for (let i = 1; i < p.length - 1; i++) if (dist(p[i], keep[keep.length - 1]) > 1.2) keep.push(p[i]);
+  keep.push(p[p.length - 1]);
+  return keep.map(q => q.map(v => r1(v)));
+}
+function tidyInk() {
+  const strokes = sel.filter(i => i.k === 'stroke' && !i.erase && !i.hl); if (!strokes.length) return;
+  commit(); let lines = 0;
+  const items = P().items, out = [];
+  strokes.forEach(it => {
+    const world = spts(it), c = center(it), w = it.rot ? world.map(q => rotPt(q, c, it.rot).concat(q.length > 2 ? [q[2]] : [])) : world;
+    // nearly straight (stays within a narrow band around its start-to-end line)? make it a clean line
+    const a = w[0], b = w[w.length - 1], chord = dist(a, b);
+    let dev = 0; for (const q of w) dev = Math.max(dev, segDist(q, a, b));
+    if (w.length > 4 && chord > 30 && dev < Math.max(6, chord * 0.05)) {
+      const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]), lw = Math.max(1, Math.abs(b[0] - a[0])), lh = Math.max(1, Math.abs(b[1] - a[1]));
+      const sh = { k: 'shape', shape: 'line', x, y, w: lw, h: lh, rot: 0, color: it.color, size: it.size, alpha: it.alpha, fill: 'none', dash: false, ln: [(a[0] - x) / lw, (a[1] - y) / lh, (b[0] - x) / lw, (b[1] - y) / lh], rec: it.rec, rt: it.rt };
+      items[items.indexOf(it)] = sh; out.push(sh); lines++; return;
+    }
+    it.pts = smoothPts(it.pts); out.push(it);
+  });
+  sel = out; buildProps(); endFast(); redraw();
+  toast('Handwriting tidied' + (lines ? ' (' + lines + ' wobbly line' + (lines > 1 ? 's' : '') + ' straightened)' : '') + '. Ctrl+Z to undo.');
+}
+
+/* ================= text from pictures ================= */
+async function readPicture(it) {
+  try {
+    const src = processed(it); if (!src) { toast('The picture is still loading.'); return; }
+    const w = await getOcr(); toast('Reading the text in the picture…', null, null, 60000);
+    const c = document.createElement('canvas'), s = Math.min(1, 2400 / Math.max(src.width, src.height)); c.width = Math.round(src.width * s); c.height = Math.round(src.height * s);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height);
+    const res = await w.recognize(c), text = ((res && res.data && res.data.text) || '').trim(); $('toast').hidden = true;
+    if (!text) { toast('No text was found in this picture.'); return; }
+    it.ocr = text.replace(/[ \t]+/g, ' '); unsaved = true; dirty();
+    ocrCtx = { list: [it], picture: true }; $('ocrT').value = text; $('ocrReplace').hidden = true;
+    $('dOcr').returnValue = ''; $('dOcr').showModal();
+  } catch (e) { toast('Could not read the picture: ' + (e.message || e)); }
+}
+
+/* ================= audio transcription (Whisper, runs in the browser) ================= */
+let asr = null;
+async function getAsr() {
+  if (asr) return asr;
+  if (!lsGet('np-asr-ok') && !confirm('Transcribing uses a speech-to-text AI model (Whisper) that runs on your device, so recordings are not uploaded. It is a one-time download of about 77 MB, then it works offline. Download now?')) throw Object.assign(new Error('cancelled'), { quiet: true });
+  lsSet('np-asr-ok', '1');
+  toast('Downloading the speech-to-text model (one time, about 77 MB)…', null, null, 300000);
+  const T = await import('./vendor/transformers-3.0.2.min.js'); T.env.allowLocalModels = false;
+  const seen = {};
+  asr = await T.pipeline('automatic-speech-recognition', 'Xenova/whisper-base', {
+    dtype: 'q8',
+    progress_callback: p => { if (p.status === 'progress' && p.total) { seen[p.file] = [p.loaded, p.total]; const v = Object.values(seen); toast('Downloading the speech-to-text model… ' + Math.round(v.reduce((s, x) => s + x[0], 0) / 1e6) + ' of ' + Math.round(v.reduce((s, x) => s + x[1], 0) / 1e6) + ' MB', null, null, 300000); } }
+  });
+  return asr;
+}
+async function audio16k(blob) {
+  const ab = await blob.arrayBuffer(), ac = new (window.AudioContext || window.webkitAudioContext)();
+  const buf = await ac.decodeAudioData(ab); ac.close();
+  const off = new OfflineAudioContext(1, Math.max(1, Math.ceil(buf.duration * 16000)), 16000), src = off.createBufferSource();
+  src.buffer = buf; src.connect(off.destination); src.start();
+  return (await off.startRendering()).getChannelData(0);
+}
+async function transcribe() {
+  const a = curAudio(); if (!a) return;
+  if (a.text) { showTranscript(a); return; }
+  try {
+    const pipe = await getAsr();
+    toast('Transcribing “' + a.name + '”… about ' + Math.max(1, Math.round(a.dur / 60000 * 0.6)) + ' min. You can keep working.', null, null, 600000);
+    const pcm = await audio16k(a.blob);
+    const out = await pipe(pcm, { chunk_length_s: 30, stride_length_s: 5, return_timestamps: true });
+    a.text = (out.text || '').trim();
+    a.chunks = (out.chunks || []).map(c => ({ t: Math.round(((c.timestamp && c.timestamp[0]) || 0) * 1000), s: c.text.trim() })).filter(c => c.s);
+    audioData.delete(a.id); unsaved = true; dirty(); $('toast').hidden = true;
+    if (!a.text) { toast('No speech was found in this recording.'); return; }
+    showTranscript(a);
+  } catch (e) { if (!e.quiet) toast('Could not transcribe: ' + (e.message || e)); }
+}
+function showTranscript(a, focus) {
+  const body = $('trBody'); body.innerHTML = ''; $('trT').textContent = t('Transcript') + ': ' + a.name;
+  (a.chunks && a.chunks.length ? a.chunks : [{ t: 0, s: a.text }]).forEach(c => {
+    const p = h('p', null, h('button', { type: 'button', text: fmtT(c.t), title: 'Play from here', onclick: () => { $('dTrans').close(); $('abar').hidden = false; refreshAudio(a.id); stopPlay(); playAudio(c.t); } }), document.createTextNode(c.s));
+    if (focus && c.s.toLowerCase().includes(focus)) p.style.background = 'var(--on-soft)';
+    body.append(p);
+  });
+  $('trCopy').onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(a.text) : Promise.reject()).then(() => toast('Transcript copied')).catch(() => toast('Select the text to copy it.')); };
+  $('trAdd').onclick = () => { $('dTrans').close(); addPlainText(a.text); };
+  $('dTrans').showModal();
+}
+
+/* ================= Markdown and picture exports ================= */
+function mdEscape(s) { return String(s).replace(/([\\`*_{}[\]<>#|])/g, '\\$1'); }
+async function exportZip(kind) {
+  finishEdit();
+  try {
+    toast('Preparing the zip file…', null, null, 60000);
+    await loadScript(CDN.jszip);
+    const zip = new window.JSZip(), name = safeName(book.name), pad = n => String(n).padStart(String(pages.length).length < 2 ? 2 : String(pages.length).length, '0');
+    const md = ['# ' + mdEscape(book.name || 'Notes'), ''];
+    for (let n = 0; n < pages.length; n++) {
+      const pg = pages[n], v = pageView(pg), c = renderPage(pg, Math.min(2, 3000 / Math.max(v.w, v.h)), v);
+      const file = 'pages/page-' + pad(n + 1) + '.png';
+      zip.file(file, (await new Promise(r => c.toBlob(r))));
+      if (kind === 'md') {
+        md.push('## ' + (pg.title ? mdEscape(pg.title) : 'Page ' + (n + 1)), '', '![Page ' + (n + 1) + '](' + file + ')', '');
+        pg.items.filter(i => i.k === 'text' || i.k === 'table' || (i.k === 'image' && i.kind === 'math')).sort((a, b) => (a.y - b.y) || (a.x - b.x)).forEach(i => {
+          if (i.k === 'text' && i.text.trim()) { let s = mdEscape(i.text).replace(/\n/g, '  \n'); if (i.bold) s = '**' + s + '**'; if (i.link) s = '[' + s + '](' + i.link + ')'; md.push(s, ''); }
+          if (i.k === 'image') md.push('$$' + (i.tex || '') + '$$', '');
+          if (i.k === 'table') { const cell = s => mdEscape((s || '').replace(/\n/g, ' ')); md.push('| ' + i.cells[0].map(cell).join(' | ') + ' |', '|' + i.cells[0].map(() => ' --- |').join(''), ...i.cells.slice(1).map(r => '| ' + r.map(cell).join(' | ') + ' |'), ''); }
+        });
+        if (pg.htext) md.push('> Handwriting (read automatically): ' + mdEscape(pg.htext), '');
+      }
+      toast('Preparing the zip file… page ' + (n + 1) + ' of ' + pages.length, null, null, 60000); await tick();
+    }
+    if (kind === 'md') {
+      (book.audio || []).filter(a => a.text).forEach(a => md.push('## Transcript: ' + mdEscape(a.name), '', mdEscape(a.text), ''));
+      zip.file(name + '.md', md.join('\n'));
+    }
+    download(await zip.generateAsync({ type: 'blob' }), name + (kind === 'md' ? '-markdown' : '-pages') + '.zip');
+    toast(kind === 'md' ? 'Markdown saved: open the .md file in Obsidian, Notion, Typora or any Markdown app.' : 'All pages saved as pictures in a zip file.');
+  } catch (e) { toast('Could not make the zip file: ' + (e.message || e)); }
+}
+
 /* ================= AI background remover (BRIA RMBG-1.4, runs in the browser) ================= */
 // Model licence: BRIA RMBG-1.4, free for non-commercial use. The app is free and non-commercial.
 let bgModel = null;
@@ -3844,6 +4205,7 @@ document.addEventListener('fullscreenchange', () => { if (!document.fullscreenEl
 document.addEventListener('keydown', e => {
   const k = e.key, lk = k.toLowerCase(), mod = e.ctrlKey || e.metaKey;
   if (mod && lk === 'f' && !document.querySelector('dialog[open]')) { e.preventDefault(); openSearch(); return; }
+  if (mod && lk === 'k' && !document.querySelector('dialog[open]')) { e.preventDefault(); openCmd(); return; }
   if (document.querySelector('dialog[open]') || isTyping(e.target)) return;
   if (viewOnly && !(mod && ['=', '+', '-', '0'].includes(k)) && !['PageDown', 'PageUp', ' '].includes(k)) return;
   if (k === ' ') { e.preventDefault(); if (!spaceDown) { spaceDown = true; updCursor(); } return; }
@@ -3965,7 +4327,7 @@ function wire() {
   };
   em.onclick = e => {
     const a = e.target.closest('[data-act]'); if (!a) return; em.hidden = true; eb.setAttribute('aria-expanded', 'false');
-    ({ pdf1: () => exportPdf(false), pdfall: () => exportPdf(true), png: exportPng, print: printAll, share: openShare, pptx: exportPptx, docx: exportDocx, savefile: saveBookFile, openfile: () => $('fBook').click(), importpdf: () => $('fPdf').click(), importimgpages: () => $('fImgPages').click() })[a.dataset.act]();
+    ({ pdf1: () => exportPdf(false), pdfall: () => exportPdf(true), png: exportPng, print: printAll, share: openShare, pptx: exportPptx, docx: exportDocx, md: () => exportZip('md'), imgzip: () => exportZip('img'), savefile: saveBookFile, openfile: () => $('fBook').click(), importpdf: () => $('fPdf').click(), importimgpages: () => $('fImgPages').click() })[a.dataset.act]();
   };
   document.addEventListener('pointerdown', e => {
     if (!em.hidden && !e.target.closest('.menuwrap')) { em.hidden = true; eb.setAttribute('aria-expanded', 'false'); }
@@ -3983,7 +4345,10 @@ function wire() {
   $('fPdf').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importPdf(f); };
   $('fBook').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) openBookFile(f); };
   $('fImgPages').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) importImagePages(fs); };
-  wireAudio(); wireZoom(); wireTimer(); wireScan(); buildStickers();
+  wireAudio(); wireZoom(); wireTimer(); wireScan(); buildStickers(); wireTour(); wireCmd();
+  $('atrans').onclick = transcribe;
+  $('ocrCopy').onclick = () => { const v = $('ocrT').value; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => toast('Text copied')).catch(() => { $('ocrT').select(); toast('Press Ctrl+C to copy'); }); };
+  $('langSel').value = LANG; $('langSel').onchange = e => setLang(e.target.value);
   buildPresets();
   $('ptag').onclick = () => {
     const t = prompt('Tags for page ' + (cur + 1) + ', separated by commas', (P().tags || []).join(', ')); if (t === null) return;
@@ -4036,6 +4401,7 @@ function applyTheme() {
 
 /* ================= start ================= */
 async function init() {
+  startTranslation();
   applyTheme(); buildRail(); buildStyleBar(); wire(); applyTheme();
   if (lsGet('np-pages') === '1' || (lsGet('np-pages') === null && innerWidth > 1100)) { document.body.classList.add('show-pages'); $('togglePages').setAttribute('aria-pressed', 'true'); }
   setTool('pen'); ghStatus(GH.token ? 'ok' : '');
@@ -4049,7 +4415,7 @@ async function init() {
   const firstRun = !b;
   if (b && b.lock) { loadBook(newBook('Locked')); if (!await openRecord(b)) await openNewest(b.id); }
   else loadBook(b || newBook('My notes'));
-  if (firstRun) { saveNow(); setTimeout(() => toast('Welcome! Draw with the pen, type with T, paste pictures or formulas with Ctrl+V. Press ? for everything.', 'Show guide', () => $('dHelp').showModal(), 9000), 400); }
+  if (firstRun) { saveNow(); if (!lsGet('np-toured')) setTimeout(() => toast('Welcome to NotePad Studio! Want a 1-minute tour?', 'Take the tour', startTour, 15000), 500); }
   const lm = location.hash.match(/^#live=([\w-]+)/); if (lm) lvInvite(lm[1]);
   if (new URLSearchParams(location.search).get('code')) await ghCallback();
   else if (GH.token && GH.repo) setTimeout(() => ghSync(), 1500);

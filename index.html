@@ -71,6 +71,8 @@
       <button role="menuitem" data-act="share">Share a view-only link…</button>
       <button role="menuitem" data-act="pptx">Export as PowerPoint (.pptx)</button>
       <button role="menuitem" data-act="docx">Export as Word (.docx)</button>
+      <button role="menuitem" data-act="md">Export as Markdown with pictures (.zip)</button>
+      <button role="menuitem" data-act="imgzip">Export all pages as pictures (.zip)</button>
       <hr>
       <button role="menuitem" data-act="savefile">Download notebook file (to share or back up)</button>
       <button role="menuitem" data-act="openfile">Open notebook file…</button>
@@ -79,6 +81,7 @@
     </div>
   </div>
   <button class="ib" id="theme" title="Light / dark theme"><span data-icon="moon"></span></button>
+  <button class="ib" id="cmdBtn" title="Find any command (Ctrl+K)"><span data-icon="command"></span></button>
   <button class="ib" id="help" title="Help and shortcuts (?)"><span data-icon="help"></span></button>
 </header>
 
@@ -160,8 +163,20 @@
   <button class="ib sm" id="aplay" title="Play / pause"><span data-icon="playa"></span></button>
   <input type="range" id="aseek" min="0" max="1000" value="0" aria-label="Position in recording">
   <span id="atime" class="small">0:00</span>
+  <button class="tb sm" id="atrans" title="Turn this recording into text, on your device">Transcribe</button>
   <button class="ib sm" id="adel" title="Delete this recording"><span data-icon="trash"></span></button>
   <button class="ib sm" id="aclose" title="Hide audio bar"><span data-icon="close"></span></button>
+</div>
+
+<div id="railPop" class="pop rail-pop" hidden role="menu"></div>
+<div id="tour" hidden>
+  <div id="tourHole"></div>
+  <div id="tourCard" role="dialog" aria-live="polite">
+    <p id="tourStep" class="small muted"></p>
+    <h3 id="tourTitle"></h3>
+    <p id="tourText"></p>
+    <div class="frow"><button type="button" class="tb sm" id="tourSkip">Skip tour</button><span class="sp"></span><button type="button" class="tb sm" id="tourBack">Back</button><button type="button" class="tb sm primary" id="tourNext">Next</button></div>
+  </div>
 </div>
 
 <div id="vbar" hidden role="region" aria-label="Shared notebook">
@@ -292,7 +307,7 @@ y = sin(x)</textarea></label>
     <div class="frow"><label class="chk"><input type="checkbox" id="sall" checked> Search all notebooks</label><span id="scount" class="muted small" aria-live="polite"></span></div>
     <ul id="sres" class="sres"></ul>
     <p class="muted small" id="snote">Typed text, sticky notes, tables, formulas, graphs and imported PDFs are searched. Handwriting is searched once you make it searchable below.</p>
-    <div class="frow"><button type="button" class="tb sm" id="sidx">Make this notebook's handwriting searchable</button><span id="sidxMsg" class="muted small" aria-live="polite"></span></div>
+    <div class="frow"><button type="button" class="tb sm" id="sidx">Make this notebook's handwriting and pictures searchable</button><span id="sidxMsg" class="muted small" aria-live="polite"></span></div>
     <div class="dact"><button value="cancel" class="tb">Close</button></div>
   </form>
 </dialog>
@@ -325,7 +340,7 @@ y = sin(x)</textarea></label>
     <h2>Handwriting to text</h2>
     <p class="muted small">Check the text and fix anything that was misread.</p>
     <textarea id="ocrT" rows="5"></textarea>
-    <div class="dact"><button value="cancel" class="tb">Cancel</button><button value="add" class="tb">Add as text below</button><button value="replace" class="tb primary">Replace handwriting</button></div>
+    <div class="dact"><button value="cancel" class="tb">Cancel</button><button type="button" class="tb" id="ocrCopy">Copy text</button><button value="add" class="tb">Add as text below</button><button value="replace" class="tb primary" id="ocrReplace">Replace handwriting</button></div>
   </form>
 </dialog>
 
@@ -462,6 +477,25 @@ y = sin(x)</textarea></label>
   </form>
 </dialog>
 
+<!-- Command palette -->
+<dialog id="dCmd" class="cmd">
+  <form method="dialog">
+    <input type="search" id="cmdq" class="big" placeholder="Type a command, e.g. table, PDF, dark, timer…" aria-label="Find a command" autocomplete="off">
+    <ul id="cmdl" class="cmdl" role="listbox"></ul>
+    <p class="muted small">↑ ↓ to choose · Enter to run · Esc to close</p>
+  </form>
+</dialog>
+
+<!-- Transcript -->
+<dialog id="dTrans" class="wide">
+  <form method="dialog">
+    <h2 id="trT">Transcript</h2>
+    <p class="muted small">Click a time to play from there. Transcripts are searchable.</p>
+    <div id="trBody" class="trbody"></div>
+    <div class="dact"><button value="cancel" class="tb">Close</button><button type="button" class="tb" id="trCopy">Copy text</button><button type="button" class="tb primary" id="trAdd">Add to page as text</button></div>
+  </form>
+</dialog>
+
 <!-- Live: approve someone joining -->
 <dialog id="dJoin">
   <form method="dialog">
@@ -476,6 +510,10 @@ y = sin(x)</textarea></label>
 <dialog id="dHelp" class="wide">
   <form method="dialog">
     <h2>NotePad Studio: quick guide</h2>
+    <div class="frow">
+      <button type="button" class="tb primary" id="tourBtn">Take the 1-minute tour</button>
+      <label>Language <select id="langSel"><option value="en">English</option><option value="hi">हिन्दी (Hindi)</option></select></label>
+    </div>
     <div class="helpcols">
       <div>
         <h3>Getting things onto the page</h3>

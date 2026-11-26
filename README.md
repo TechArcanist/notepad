@@ -35,6 +35,19 @@ A free notebook and whiteboard that runs in any web browser. No account, no inst
 - Version history: see and restore older versions of a notebook from your GitHub
 - Export to PowerPoint (typed text stays editable) and Word (page pictures plus editable typed text and tables)
 
+**Easy to use**
+- A tidy toolbar: everyday tools stay visible, the rest live in Insert, Study and Voice groups
+- A 1-minute guided tour for first-time visitors (and from Help any time)
+- Command palette: press Ctrl+K and type what you want ("table", "PDF", "timer"…)
+- Hindi interface (switch in Help, or automatic for Hindi browsers)
+- Big notebooks stay quick: page thumbnails are drawn only when you scroll to them
+
+**More smart tools**
+- Audio transcription: turns recordings into text with timestamps, on your device (Whisper base model, about 77 MB one time). Transcripts are searchable and can be added to the page
+- Text from pictures: reads printed text in photos and screenshots so you can copy it, and search finds it
+- Tidy handwriting: smooths shaky strokes and straightens wobbly lines
+- Export as Markdown (with page pictures) for Obsidian, Notion and others, or all pages as pictures in a zip
+
 **Across devices and people**
 - Cloud: save notebooks to a private repository on your own GitHub (fine-grained token, one repository only). Syncs automatically. Pictures and audio are stored as separate files so only changes are uploaded. If a notebook changed on two devices, both versions are kept
 - View-only share links: a quick link with the notes packed inside it (no upload, best without pictures), or a link through a secret GitHub Gist (works with pictures)
@@ -126,7 +139,7 @@ Everything stays in the browser on your device (IndexedDB) unless you choose oth
 - **Share links** put a copy in the link itself, or in a secret Gist on your GitHub.
 - **Live sessions** send changes directly to the people in the session. The PeerJS service only introduces the browsers to each other.
 
-The formula engine (MathJax), PDF tools (jsPDF, PDF.js), handwriting reader (Tesseract), live-session library (PeerJS) and Office export libraries (PptxGenJS, docx) load from public CDNs, and the background-remover model loads from Hugging Face, the first time they are needed, and are cached for offline use after that.
+The formula engine (MathJax), PDF tools (jsPDF, PDF.js), handwriting reader (Tesseract), live-session library (PeerJS) and Office export libraries (PptxGenJS, docx) load from public CDNs, and the background-remover and speech-to-text models load from Hugging Face, the first time they are needed, and are cached for offline use after that.
 
 **Voice typing** uses your browser's built-in speech service: Chrome and Edge send the audio to Google or Microsoft to convert it to text, and Safari uses Apple. The app asks before the first use.
 
