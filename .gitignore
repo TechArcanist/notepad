@@ -1,0 +1,5 @@
+# Local Claude Code settings (preview server config)
+.claude/
+# OS clutter
+Thumbs.db
+.DS_Store

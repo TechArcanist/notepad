@@ -1,0 +1,102 @@
+# NotePad Studio
+
+A free notebook and whiteboard that runs in any web browser. No account, no install, no ads. Notes are saved privately in the browser and it keeps working offline.
+
+## Features
+
+**Whiteboard and layout**
+- Infinite whiteboard: the page grows in every direction as you work near its edges (choose it in Page settings)
+- Lasso select: draw around exactly the handwriting you want
+- Ruler (draw along its edge for perfectly straight lines, at any angle) and protractor (measure angles); both can be moved and turned
+- Type straight onto the page: click with the Text tool and start typing, with font, size, bold, italic, alignment and note colour in the toolbar
+- Tables: pick a size, type in cells, Tab to move along (adds rows at the end), add or remove rows and columns, header row, colours
+- Group (Ctrl+G), align left / centre / right / top / middle / bottom, and space evenly
+- 13 templates: daily and weekly planners, to-do list, maths worksheet, Cornell notes, meeting notes, graph worksheet, mind map, kanban board, flashcards, habit tracker, class timetable, storyboard
+
+**Finding and organising**
+- Search all notebooks (Ctrl+F): typed text, sticky notes, tables, formulas, graphs and the text inside imported PDFs
+- Folders and tags for notebooks, with filtering
+
+**Audio notes**
+- Record audio while you write. Each stroke is linked to the moment you wrote it
+- Play back and watch your notes appear in sync, or select any note and press "Play from when this was written"
+
+**Writing and drawing**
+- Pen, fountain pen (gets thicker when you write slowly) and highlighter
+- Stylus pressure support, plus a "Stylus only" mode where fingers scroll and pinch-zoom (palm rejection)
+- Auto-shapes: rough lines, circles and boxes become neat shapes
+- Eraser that removes whole strokes, or rubs out part of them
+- Laser pointer for teaching and presenting
+- Shapes: rectangle, rounded box, ellipse, triangle, right triangle, diamond, star, line, arrow, double arrow, X–Y axes with ticks. Fill, dashed outlines, snap to grid, and Shift for perfect squares, circles and angles
+- 10 ink colours plus any custom colour, thickness and opacity
+
+**Pasting and inserting**
+- Paste screenshots, photos, text or LaTeX with Ctrl+V, or drag and drop files onto the page
+- Insert pictures from files, or take a photo with the camera on phones and tablets
+- Formula editor: LaTeX with live preview, symbol buttons, sizes and colours. Double-click a formula to edit it
+- Graph plotter: plot functions, vertical lines and points, with automatic range, grid and legend. Double-click to edit
+- Text boxes and sticky notes with fonts (including handwriting), sizes, bold, italic and alignment
+
+**Photo editing**
+- Crop with aspect presets (free, 1:1, 4:3, 16:9, A-paper)
+- Brightness, contrast, saturation, hue, black and white, sepia, invert, blur and opacity
+- "Remove white" to make paper backgrounds see-through, which is good for photos of handwritten notes
+- One-click looks: scanned page, whiteboard clean-up, vivid, old photo, invert a dark screenshot, and more
+- Border, border colour, rounded corners, drop shadow, flip, rotate, fit to page, and save the edited picture
+
+**Organising**
+- Select, move, resize and rotate anything, including handwriting. Box-select several items, Shift+click to add more
+- Copy, cut, paste, duplicate, lock, bring to front or send to back, nudge with the arrow keys
+- Undo and redo for every page
+- Multiple pages with thumbnails; drag to reorder, duplicate, delete (with undo)
+- Multiple notebooks, all autosaved in the browser
+- Paper sizes: A5, A4, A3, Letter, Legal, 16:9 slide, two whiteboard sizes, portrait or landscape
+- Paper styles: graph, fine graph, dots, lined, narrow lined, Cornell notes, isometric, music staff, plain
+- Paper colours, including chalkboard and dark
+
+**Sharing and saving**
+- Save the current page or all pages as a PDF (typed text, tables and imported PDF text stay selectable and searchable), or a page as a PNG picture, or print
+- Import a PDF and write on top of it (worksheets, slides, papers)
+- Import pictures as new pages
+- Download the whole notebook (including audio recordings) as a file to back it up or open it on another device
+- Present mode: full screen with page navigation and a laser pointer
+- Light, dark and automatic themes; works on phones, tablets and computers; installable as an app
+
+Press **?** in the app to see every keyboard shortcut.
+
+## Host it free on GitHub Pages
+
+1. Create a new public repository on GitHub, for example `notepad`.
+2. Upload every file in this folder (`index.html`, `app.js`, `styles.css`, `sw.js`, `manifest.webmanifest`, `icon.svg`, `.nojekyll`, `README.md`) to the root of the repository.
+3. In the repository, open **Settings → Pages**.
+4. Under **Build and deployment**, choose **Deploy from a branch**, select the `main` branch and the `/ (root)` folder, then click **Save**.
+5. After a minute the site is live at `https://<your-username>.github.io/notepad/`.
+
+Using git instead:
+
+```powershell
+git init
+git add .
+git commit -m "NotePad Studio"
+git branch -M main
+git remote add origin https://github.com/<your-username>/notepad.git
+git push -u origin main
+```
+
+## Run it on your own computer
+
+You need a small local web server. Opening `index.html` directly mostly works, but offline mode needs a server.
+
+```powershell
+python -m http.server 8000
+```
+
+Then open http://localhost:8000.
+
+## Privacy
+
+Everything stays in the browser on your device (IndexedDB). Nothing is uploaded. The formula engine (MathJax), the PDF tools (jsPDF, PDF.js) and the handwriting font load from public CDNs the first time they are needed, and are cached for offline use after that.
+
+## Licence
+
+MIT. Free to use, change and share.

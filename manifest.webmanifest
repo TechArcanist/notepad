@@ -1,0 +1,13 @@
+{
+  "name": "NotePad Studio",
+  "short_name": "NotePad",
+  "description": "Free notes and whiteboard: handwriting, photos, formulas, graphs, PDF annotation.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eef1f6",
+  "theme_color": "#2f5bea",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

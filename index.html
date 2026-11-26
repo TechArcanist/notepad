@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NotePad Studio</title>
+<meta name="description" content="Free notes and whiteboard in your browser: handwriting, infinite canvas, shapes, photos with editing, LaTeX formulas, graphs, tables, templates, audio notes, PDF annotation and export. Works offline, no account needed.">
+<meta name="theme-color" content="#2f5bea">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="t-pen">
+
+<header class="top" role="toolbar" aria-label="Notebook">
+  <div class="brand">
+    <img src="icon.svg" alt="" width="26" height="26">
+    <input id="bookname" aria-label="Notebook name" spellcheck="false">
+  </div>
+  <button class="tb" id="books" title="Your notebooks, folders and tags"><span data-icon="book"></span><span class="lbl">Notebooks</span></button>
+  <button class="ib" id="searchBtn" title="Search all notes (Ctrl+F)"><span data-icon="search"></span></button>
+  <button class="ib" id="togglePages" title="Show or hide page list" aria-pressed="false"><span data-icon="pages"></span></button>
+  <div class="grp">
+    <button class="ib" id="prev" title="Previous page (Page Up)"><span data-icon="left"></span></button>
+    <span id="plabel" aria-live="polite">1 / 1</span>
+    <button class="ib" id="next" title="Next page (Page Down)"><span data-icon="right"></span></button>
+    <button class="ib" id="addpage" title="Add a blank page after this one"><span data-icon="plus"></span></button>
+    <button class="ib" id="tplBtn" title="Add a page from a template (planners, worksheets, mind map…)"><span data-icon="template"></span></button>
+  </div>
+  <div class="grp">
+    <button class="ib" id="undo" title="Undo (Ctrl+Z)"><span data-icon="undo"></span></button>
+    <button class="ib" id="redo" title="Redo (Ctrl+Y)"><span data-icon="redo"></span></button>
+  </div>
+  <div class="grp">
+    <button class="ib" id="zout" title="Zoom out (Ctrl -)"><span data-icon="minus"></span></button>
+    <button class="tb zl" id="zlabel" title="Fit to window (Ctrl 0)">100%</button>
+    <button class="ib" id="zin" title="Zoom in (Ctrl +)"><span data-icon="plus"></span></button>
+  </div>
+  <div class="sp"></div>
+  <span id="saved" class="muted" aria-live="polite"></span>
+  <button class="tb" id="pagecfg" title="Paper size, infinite whiteboard, lines and colour"><span data-icon="paper"></span><span class="lbl">Page</span></button>
+  <button class="tb" id="present" title="Present full screen"><span data-icon="play"></span><span class="lbl">Present</span></button>
+  <div class="menuwrap">
+    <button class="tb primary" id="exportBtn" aria-haspopup="true" aria-expanded="false"><span data-icon="download"></span><span class="lbl">Save / Export</span></button>
+    <div class="menu" id="exportMenu" role="menu" hidden>
+      <button role="menuitem" data-act="pdf1">Save this page as PDF</button>
+      <button role="menuitem" data-act="pdfall">Save all pages as PDF</button>
+      <button role="menuitem" data-act="png">Save this page as picture (PNG)</button>
+      <button role="menuitem" data-act="print">Print…</button>
+      <hr>
+      <button role="menuitem" data-act="savefile">Download notebook file (to share or back up)</button>
+      <button role="menuitem" data-act="openfile">Open notebook file…</button>
+      <button role="menuitem" data-act="importpdf">Import a PDF to write on…</button>
+      <button role="menuitem" data-act="importimgpages">Import pictures as pages…</button>
+    </div>
+  </div>
+  <button class="ib" id="theme" title="Light / dark theme"><span data-icon="moon"></span></button>
+  <button class="ib" id="help" title="Help and shortcuts (?)"><span data-icon="help"></span></button>
+</header>
+
+<div class="stylebar" role="toolbar" aria-label="Style">
+  <div class="grp" id="colors" role="group" aria-label="Ink colour"></div>
+  <label class="cc" title="Pick any colour"><input type="color" id="ccolor" value="#111827" aria-label="Custom colour"><span data-icon="drop"></span></label>
+  <div class="grp sizegrp"><label for="size">Size</label><input id="size" type="range" min="1" max="60" value="3"><output id="sizev">3</output></div>
+  <div class="grp only-ink"><label for="alpha">Opacity</label><input id="alpha" type="range" min="10" max="100" value="100"></div>
+  <div class="grp only-shape">
+    <label for="fill">Fill</label>
+    <select id="fill"><option value="none">None</option><option value="light">Light</option><option value="solid">Solid</option></select>
+    <button class="tb sm" id="dash" aria-pressed="false" title="Dashed outline">Dashed</button>
+    <button class="tb sm" id="snap" aria-pressed="false" title="Snap shapes to the 5 mm grid">Snap to grid</button>
+  </div>
+  <div class="grp only-erase">
+    <label for="emode">Eraser</label>
+    <select id="emode"><option value="object">Whole strokes</option><option value="pixel">Partial (rub out)</option></select>
+  </div>
+  <div class="grp only-pen">
+    <button class="tb sm" id="smart" aria-pressed="false" title="Turn rough lines, circles and boxes into neat shapes">Auto-shapes</button>
+  </div>
+  <div class="grp only-text">
+    <select id="tfont" aria-label="Font"></select>
+    <input id="tsize" type="number" min="8" max="200" value="22" aria-label="Text size" title="Text size">
+    <button class="tb sm" id="tbold" aria-pressed="false" title="Bold (Ctrl+B)"><b>B</b></button>
+    <button class="tb sm" id="tital" aria-pressed="false" title="Italic (Ctrl+I)"><i>I</i></button>
+    <select id="talign" aria-label="Alignment"><option value="left">Left</option><option value="center">Centre</option><option value="right">Right</option></select>
+    <label for="tbg">Note</label><select id="tbg"></select>
+  </div>
+  <div class="sp"></div>
+  <div class="grp">
+    <button class="tb sm" id="bRuler" aria-pressed="false" title="Ruler: draw along its edge for perfectly straight lines. Drag to move, turn with the round knob."><span data-icon="ruler"></span>Ruler</button>
+    <button class="tb sm" id="bProt" aria-pressed="false" title="Protractor for measuring and drawing angles. Drag to move, turn with the round knob."><span data-icon="prot"></span>Protractor</button>
+    <button class="tb sm" id="stylus" aria-pressed="false" title="Only a stylus draws; fingers scroll and pinch to zoom">Stylus only</button>
+  </div>
+</div>
+
+<main>
+  <nav id="rail" aria-label="Tools"></nav>
+  <aside id="pages" aria-label="Pages">
+    <div class="ph"><strong>Pages</strong>
+      <span>
+        <button class="ib sm" id="pdup" title="Duplicate this page"><span data-icon="copy"></span></button>
+        <button class="ib sm" id="pdel" title="Delete this page"><span data-icon="trash"></span></button>
+      </span>
+    </div>
+    <div id="plist"></div>
+  </aside>
+  <div id="desk"><div id="wrap"><div id="sheet"><canvas id="c" aria-label="Page canvas. Draw here."></canvas><textarea id="ted" class="ted" hidden aria-label="Type text" spellcheck="true"></textarea></div></div></div>
+  <aside id="props" aria-label="Selected item"></aside>
+</main>
+
+<div id="shapeMenu" class="pop" hidden role="menu" aria-label="Shapes"></div>
+<div id="tableMenu" class="pop tpick" hidden aria-label="Insert table"><div id="tgrid"></div><div id="tglabel" class="small muted">Choose rows × columns</div></div>
+
+<div id="abar" hidden role="region" aria-label="Audio recordings">
+  <button class="tb sm" id="arec" aria-pressed="false" title="Record audio. What you write while recording is linked to the moment you wrote it."><span data-icon="rec"></span><span id="arecl">Record</span></button>
+  <select id="asel" aria-label="Recording"></select>
+  <button class="ib sm" id="aplay" title="Play / pause"><span data-icon="playa"></span></button>
+  <input type="range" id="aseek" min="0" max="1000" value="0" aria-label="Position in recording">
+  <span id="atime" class="small">0:00</span>
+  <button class="ib sm" id="adel" title="Delete this recording"><span data-icon="trash"></span></button>
+  <button class="ib sm" id="aclose" title="Hide audio bar"><span data-icon="close"></span></button>
+</div>
+
+<div id="pnav" hidden>
+  <button class="ib" id="pprev" title="Previous page"><span data-icon="left"></span></button>
+  <span id="pnlabel"></span>
+  <button class="ib" id="pnext" title="Next page"><span data-icon="right"></span></button>
+  <button class="ib" id="plaser" title="Laser pointer"><span data-icon="laser"></span></button>
+  <button class="ib" id="ppen" title="Pen"><span data-icon="pen"></span></button>
+  <button class="tb" id="pexit">Exit</button>
+</div>
+<div id="toast" role="status" aria-live="polite" hidden><span id="toastt"></span><button class="tb sm" id="toastb" hidden></button></div>
+<div id="print" aria-hidden="true"></div>
+
+<input type="file" id="fImage" accept="image/*" multiple hidden>
+<input type="file" id="fCamera" accept="image/*" capture="environment" hidden>
+<input type="file" id="fPdf" accept="application/pdf" hidden>
+<input type="file" id="fBook" accept=".json,application/json" hidden>
+<input type="file" id="fImgPages" accept="image/*" multiple hidden>
+
+<!-- Formula -->
+<dialog id="dMath" class="wide">
+  <form method="dialog">
+    <h2 id="dMathT">Add a formula</h2>
+    <div id="fsnip" class="snips" aria-label="Insert symbol"></div>
+    <textarea id="fx" rows="3" spellcheck="false" placeholder="Type LaTeX, e.g. x = \frac{-b \pm \sqrt{b^2-4ac}}{2a}"></textarea>
+    <div id="fprev" class="mprev" aria-live="polite"><span class="muted">Preview appears here</span></div>
+    <div class="frow">
+      <label>Size <select id="fsize"><option value="18">Small</option><option value="26" selected>Normal</option><option value="38">Large</option><option value="56">Huge</option></select></label>
+      <label>Colour <input id="fcolor" type="color"></label>
+      <label class="chk"><input type="checkbox" id="fdisp" checked> Big fractions (display style)</label>
+    </div>
+    <p class="muted small">Tip: you can also paste LaTeX like <code>$\sqrt{2}$</code> straight onto the page with Ctrl+V.</p>
+    <div class="dact"><button value="cancel" class="tb">Cancel</button><button id="fok" value="ok" class="tb primary">Insert</button></div>
+  </form>
+</dialog>
+
+<!-- Graph -->
+<dialog id="dGraph" class="wide">
+  <form method="dialog">
+    <h2 id="dGraphT">Plot a graph</h2>
+    <div class="gcols">
+      <div>
+        <label class="blk">Functions, one per line
+          <textarea id="gfn" rows="5" spellcheck="false">y = x^2 - 2
+y = sin(x)</textarea></label>
+        <p class="muted small">Use x, + − * / ^, sin cos tan sqrt abs ln log exp pi e. Also <code>x = 3</code> for a vertical line and <code>(2, 1)</code> for a point. You can write 2x and 3(x+1).</p>
+        <div class="frow">
+          <label>x from <input id="gx0" type="number" value="-10" step="any"></label>
+          <label>to <input id="gx1" type="number" value="10" step="any"></label>
+        </div>
+        <div class="frow">
+          <label>y from <input id="gy0" type="number" placeholder="auto" step="any"></label>
+          <label>to <input id="gy1" type="number" placeholder="auto" step="any"></label>
+        </div>
+        <div class="frow">
+          <label class="chk"><input type="checkbox" id="ggrid" checked> Grid</label>
+          <label class="chk"><input type="checkbox" id="gtrans"> See-through background</label>
+          <label class="chk"><input type="checkbox" id="gleg" checked> Legend</label>
+        </div>
+        <p id="gerr" class="err" aria-live="polite"></p>
+      </div>
+      <canvas id="gprev" width="640" height="440" aria-label="Graph preview"></canvas>
+    </div>
+    <div class="dact"><button value="cancel" class="tb">Cancel</button><button id="gok" value="ok" class="tb primary">Insert graph</button></div>
+  </form>
+</dialog>
+
+<!-- Crop -->
+<dialog id="dCrop" class="wide">
+  <form method="dialog">
+    <h2>Crop picture</h2>
+    <div class="frow">
+      <label>Shape <select id="casp"><option value="0">Free</option><option value="1">Square 1:1</option><option value="1.3333">4:3</option><option value="0.75">3:4</option><option value="1.7778">16:9</option><option value="1.4142">A-paper (landscape)</option><option value="0.7071">A-paper (portrait)</option></select></label>
+      <button type="button" class="tb sm" id="creset">Whole picture</button>
+    </div>
+    <div class="cropwrap"><canvas id="ccv"></canvas></div>
+    <p class="muted small">Drag the corners or the box. Drag outside the box to draw a new one.</p>
+    <div class="dact"><button value="cancel" class="tb">Cancel</button><button id="cok" value="ok" class="tb primary">Apply crop</button></div>
+  </form>
+</dialog>
+
+<!-- Page settings -->
+<dialog id="dPage">
+  <form method="dialog">
+    <h2>Page settings</h2>
+    <div class="frow col">
+      <label>Paper size <select id="psz"></select></label>
+      <label>Orientation <select id="por"><option value="p">Portrait (tall)</option><option value="l">Landscape (wide)</option></select></label>
+      <label>Paper style <select id="ppaper"></select></label>
+      <label>Paper colour <select id="pcol"></select></label>
+    </div>
+    <p class="muted small">Changes apply to this page right away. New pages copy this page's settings. An infinite whiteboard keeps growing in every direction as you work near its edges.</p>
+    <div class="dact">
+      <button type="button" class="tb" id="pclear">Clear this page</button>
+      <button type="button" class="tb" id="pall">Use for all pages</button>
+      <button value="ok" class="tb primary">Done</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Notebooks -->
+<dialog id="dBooks" class="wide">
+  <form method="dialog">
+    <h2>Your notebooks</h2>
+    <p class="muted small">Notebooks are kept privately in this browser on this device. Download a notebook file to back it up or move it to another device.</p>
+    <div class="frow">
+      <button type="button" class="tb primary" id="bnew">New notebook</button>
+      <button type="button" class="tb" id="bopen">Open notebook file…</button>
+      <input type="search" id="bq" placeholder="Filter by name, folder or tag" aria-label="Filter notebooks">
+      <label>Folder <select id="bfold"></select></label>
+    </div>
+    <ul id="blist" class="blist"></ul>
+    <div class="dact"><button value="ok" class="tb">Close</button></div>
+  </form>
+</dialog>
+
+<!-- Search -->
+<dialog id="dSearch" class="wide">
+  <form method="dialog">
+    <h2>Search your notes</h2>
+    <input type="search" id="sq" class="big" placeholder="Search typed text, sticky notes, tables, formulas, graphs, imported PDFs, names, folders, tags…" aria-label="Search">
+    <div class="frow"><label class="chk"><input type="checkbox" id="sall" checked> Search all notebooks</label><span id="scount" class="muted small" aria-live="polite"></span></div>
+    <ul id="sres" class="sres"></ul>
+    <p class="muted small">Handwriting itself can't be searched. Typed text, sticky notes, tables, formulas, graphs and imported PDFs can.</p>
+    <div class="dact"><button value="cancel" class="tb">Close</button></div>
+  </form>
+</dialog>
+
+<!-- Templates -->
+<dialog id="dTpl" class="wide">
+  <form method="dialog">
+    <h2>Start a page from a template</h2>
+    <p class="muted small">The new page is added after this one (or replaces it if this page is empty). Everything on it can be edited: double-click text or table cells to type.</p>
+    <div id="tpls" class="tpls"></div>
+    <div class="dact"><button value="cancel" class="tb">Cancel</button></div>
+  </form>
+</dialog>
+
+<!-- Help -->
+<dialog id="dHelp" class="wide">
+  <form method="dialog">
+    <h2>NotePad Studio: quick guide</h2>
+    <div class="helpcols">
+      <div>
+        <h3>Getting things onto the page</h3>
+        <ul>
+          <li><b>Paste anything</b> with Ctrl+V: screenshots, photos, text, or LaTeX (e.g. <code>$x^2$</code>).</li>
+          <li><b>Drag and drop</b> pictures, PDFs or notebook files onto the page.</li>
+          <li><b>Type straight on the page</b> with the Text tool. Click and start typing.</li>
+          <li><b>Tables</b>: pick a size, then type in the cells (Tab moves to the next cell).</li>
+          <li><b>Formula</b> (LaTeX with live preview) and <b>Graph</b> plotter.</li>
+          <li><b>Templates</b>: planners, to-do lists, worksheets, Cornell notes, mind maps, timetables and more.</li>
+          <li><b>Import a PDF</b> (Save / Export menu) to write on worksheets. Its text stays searchable.</li>
+          <li><b>Record audio</b> (microphone tool). Play it back to see your notes appear as you wrote them.</li>
+        </ul>
+        <h3>Editing</h3>
+        <ul>
+          <li><b>Select</b> or <b>Lasso</b> things to move, resize (corners) and rotate (round handle) them, including handwriting.</li>
+          <li>Select several things to <b>group</b>, <b>align</b> and <b>space them evenly</b>.</li>
+          <li><b>Ruler</b>: draw along its edge for straight lines. <b>Protractor</b> measures angles. Turn either with its round knob.</li>
+          <li><b>Infinite whiteboard</b> (Page settings): the page grows as you work near its edges.</li>
+          <li>Double-click text, table cells, formulas or graphs to edit them. Double-click a photo to crop it.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Keyboard shortcuts</h3>
+        <table class="keys">
+          <tr><td>V / Q / H</td><td>Select / lasso / pan (or hold Space)</td></tr>
+          <tr><td>P / B / M</td><td>Pen / fountain pen / highlighter</td></tr>
+          <tr><td>E / K</td><td>Eraser / laser pointer</td></tr>
+          <tr><td>S, L, A, R, O</td><td>Shapes, line, arrow, rectangle, ellipse</td></tr>
+          <tr><td>T / N</td><td>Text / sticky note</td></tr>
+          <tr><td>F / G</td><td>Formula / graph</td></tr>
+          <tr><td>Ctrl+F</td><td>Search all notes</td></tr>
+          <tr><td>Ctrl+Z / Ctrl+Y</td><td>Undo / redo</td></tr>
+          <tr><td>Ctrl+C / X / V / D</td><td>Copy / cut / paste / duplicate</td></tr>
+          <tr><td>Ctrl+G / Ctrl+Shift+G</td><td>Group / ungroup</td></tr>
+          <tr><td>Ctrl+A</td><td>Select everything on the page</td></tr>
+          <tr><td>Delete</td><td>Delete selection</td></tr>
+          <tr><td>Arrows</td><td>Nudge selection (Shift: 10×)</td></tr>
+          <tr><td>[ and ]</td><td>Send backward / bring forward</td></tr>
+          <tr><td>Ctrl+B / Ctrl+I</td><td>Bold / italic while typing</td></tr>
+          <tr><td>Esc</td><td>Finish typing, or deselect</td></tr>
+          <tr><td>Ctrl+wheel, pinch</td><td>Zoom</td></tr>
+          <tr><td>Page Up / Down</td><td>Change page</td></tr>
+          <tr><td>Shift while drawing</td><td>Straight angles, squares, circles</td></tr>
+        </table>
+        <h3>Your notes stay yours</h3>
+        <p class="small">Everything is saved automatically in this browser. Nothing is uploaded. It also works offline once loaded.</p>
+      </div>
+    </div>
+    <div class="dact"><button value="ok" class="tb primary">Got it</button></div>
+  </form>
+</dialog>
+
+<script src="app.js" defer></script>
+</body>
+</html>
