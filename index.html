@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'unsafe-eval' 'wasm-unsafe-eval' blob:; worker-src 'self' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://api.github.com https://gist.githubusercontent.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://tessdata.projectnaptha.com https://*.peerjs.com wss://*.peerjs.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'unsafe-eval' 'wasm-unsafe-eval' blob:; worker-src 'self' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://api.github.com https://gist.githubusercontent.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://tessdata.projectnaptha.com https://*.peerjs.com wss://*.peerjs.com https://huggingface.co https://*.huggingface.co https://*.hf.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; manifest-src 'self'">
 <title>NotePad Studio</title>
 <meta name="description" content="Free notes and whiteboard in your browser: handwriting, infinite canvas, shapes, photos with editing, LaTeX formulas, graphs, tables, templates, audio notes, PDF annotation and export. Works offline, no account needed.">
 <meta name="theme-color" content="#2f5bea">
@@ -45,6 +45,18 @@
   </div>
   <div class="sp"></div>
   <span id="saved" class="muted" aria-live="polite"></span>
+  <div class="menuwrap">
+    <button class="tb" id="timerBtn" title="Focus timer (Pomodoro)"><span data-icon="timer"></span><span class="lbl" id="timerLbl">Focus</span></button>
+    <div class="menu" id="timerMenu" hidden>
+      <p class="small muted" style="margin:4px 8px 8px">Work in focused blocks with short breaks.</p>
+      <button data-tm="25,5">25 min focus · 5 min break</button>
+      <button data-tm="50,10">50 min focus · 10 min break</button>
+      <button data-tm="15,3">15 min focus · 3 min break</button>
+      <div class="frow" style="padding:0 8px"><label>Custom <input id="tmCustom" type="number" min="1" max="240" value="30"> min</label><button class="tb sm" id="tmGo" type="button">Start</button></div>
+      <hr>
+      <button id="tmStop">Stop timer</button>
+    </div>
+  </div>
   <button class="tb edit-only" id="cloudBtn" title="Save notes to your own GitHub so you can open them on any device"><span data-icon="cloud"></span><span class="lbl" id="cloudLbl">Cloud</span></button>
   <button class="tb edit-only" id="liveBtn" title="Live session: work on this notebook together in real time"><span data-icon="users"></span><span class="lbl" id="liveLbl">Live</span></button>
   <button class="tb edit-only" id="pagecfg" title="Paper size, infinite whiteboard, lines and colour"><span data-icon="paper"></span><span class="lbl">Page</span></button>
@@ -57,6 +69,8 @@
       <button role="menuitem" data-act="png">Save this page as picture (PNG)</button>
       <button role="menuitem" data-act="print">Print…</button>
       <button role="menuitem" data-act="share">Share a view-only link…</button>
+      <button role="menuitem" data-act="pptx">Export as PowerPoint (.pptx)</button>
+      <button role="menuitem" data-act="docx">Export as Word (.docx)</button>
       <hr>
       <button role="menuitem" data-act="savefile">Download notebook file (to share or back up)</button>
       <button role="menuitem" data-act="openfile">Open notebook file…</button>
@@ -109,10 +123,12 @@
     <div class="ph"><strong>Pages</strong>
       <span>
         <button class="ib sm" id="pmark" title="Bookmark and name this page" aria-pressed="false"><span data-icon="star"></span></button>
+        <button class="ib sm" id="ptag" title="Tag this page"><span data-icon="tag"></span></button>
         <button class="ib sm" id="pdup" title="Duplicate this page"><span data-icon="copy"></span></button>
         <button class="ib sm" id="pdel" title="Delete this page"><span data-icon="trash"></span></button>
       </span>
     </div>
+    <div class="pfilt"><select id="pfilter" aria-label="Show pages"></select></div>
     <div id="plist"></div>
   </aside>
   <div id="desk"><div id="wrap"><div id="sheet"><canvas id="c" aria-label="Page canvas. Draw here."></canvas><textarea id="ted" class="ted" hidden aria-label="Type text" spellcheck="true"></textarea></div></div></div>
@@ -120,6 +136,22 @@
 </main>
 
 <div id="shapeMenu" class="pop" hidden role="menu" aria-label="Shapes"></div>
+<div id="stickerMenu" class="pop stick" hidden aria-label="Stickers"></div>
+<div id="zoombox" hidden aria-label="Zoom writing box">
+  <div class="zbar">
+    <span class="small muted">Write here; it appears in the blue box on the page</span>
+    <span class="sp"></span>
+    <button class="ib sm" id="zbLeft" title="Move box left"><span data-icon="left"></span></button>
+    <button class="ib sm" id="zbRight" title="Move box right"><span data-icon="right"></span></button>
+    <button class="ib sm" id="zbUp" title="Move box up">↑</button>
+    <button class="ib sm" id="zbDown" title="Move box down">↓</button>
+    <button class="tb sm" id="zbNew" title="Start the next line">↵ New line</button>
+    <button class="ib sm" id="zbOut" title="Zoom out (bigger area)"><span data-icon="minus"></span></button>
+    <button class="ib sm" id="zbIn" title="Zoom in (smaller area)"><span data-icon="plus"></span></button>
+    <button class="ib sm" id="zbClose" title="Close the zoom box"><span data-icon="close"></span></button>
+  </div>
+  <canvas id="zcv"></canvas>
+</div>
 <div id="tableMenu" class="pop tpick" hidden aria-label="Insert table"><div id="tgrid"></div><div id="tglabel" class="small muted">Choose rows × columns</div></div>
 
 <div id="abar" hidden role="region" aria-label="Audio recordings">
@@ -334,6 +366,7 @@ y = sin(x)</textarea></label>
       <p id="ghLast" class="muted small"></p>
       <div class="frow">
         <button type="button" class="tb primary" id="ghSyncBtn">Sync now</button>
+        <button type="button" class="tb" id="ghHist">Version history</button>
         <a class="tb" id="ghOpenRepo" target="_blank" rel="noopener">Open repository</a>
         <button type="button" class="tb danger" id="ghDisc">Disconnect</button>
       </div>
@@ -368,6 +401,10 @@ y = sin(x)</textarea></label>
     <p class="small">Work on this notebook together in real time. Everyone with the invite link can see and edit it while the session is open, and you'll see each other's cursors.</p>
     <div id="lvOff">
       <div class="frow"><label>Your name <input type="text" id="lvName" maxlength="24" placeholder="Shown next to your cursor"></label></div>
+      <div class="frow" id="lvOpts">
+        <label class="chk"><input type="checkbox" id="lvClass"> Classroom mode: others can only watch, and follow your page and laser</label>
+        <label class="chk"><input type="checkbox" id="lvAuto" disabled> Let watchers in without asking</label>
+      </div>
       <div class="frow"><button type="button" class="tb primary" id="lvStart">Start a live session</button><button type="button" class="tb primary" id="lvJoinBtn" hidden>Join the live session</button></div>
     </div>
     <div id="lvOn" hidden>
@@ -376,6 +413,51 @@ y = sin(x)</textarea></label>
       <p id="lvPeople" class="small"></p>
     </div>
     <p class="muted small">Browsers connect directly to each other, introduced by the free PeerJS service. Some school or office networks block this. If two people change the same item at the same moment, the last change wins.</p>
+    <div class="dact"><button value="cancel" class="tb">Close</button></div>
+  </form>
+</dialog>
+
+<!-- Document scanner -->
+<dialog id="dScan" class="wide">
+  <form method="dialog">
+    <h2>Straighten a photo of a page</h2>
+    <p class="muted small">Drag the four blue corners onto the corners of the paper. It will be flattened into a clean, straight page.</p>
+    <div class="cropwrap"><canvas id="scv"></canvas></div>
+    <div class="frow">
+      <label>Look <select id="scLook"><option value="color">Colour</option><option value="doc" selected>Clean scan (black &amp; white)</option><option value="doccolor">Clean scan (colour)</option><option value="none">As photographed</option></select></label>
+      <button type="button" class="tb sm" id="scReset">Reset corners</button>
+    </div>
+    <div class="dact"><button value="cancel" class="tb">Cancel</button><button value="ok" class="tb primary">Straighten</button></div>
+  </form>
+</dialog>
+
+<!-- Flashcard study -->
+<dialog id="dStudy" class="wide">
+  <form method="dialog">
+    <h2>Study flashcards</h2>
+    <div id="stSetup">
+      <p class="small">Cards come from <b>two-column tables</b> (question | answer) and from text written as <code>Q: …</code> on one line and <code>A: …</code> on the next.</p>
+      <div class="frow"><label>Cards from <select id="stFrom"><option value="page">This page</option><option value="all">The whole notebook</option></select></label><label class="chk"><input type="checkbox" id="stShuffle" checked> Shuffle</label></div>
+      <p id="stCount" class="small muted"></p>
+      <div class="frow"><button type="button" class="tb primary" id="stStart">Start</button><button type="button" class="tb" id="stTemplate">Add a flashcard table page</button></div>
+    </div>
+    <div id="stRun" hidden>
+      <p id="stProg" class="small muted"></p>
+      <div id="stCard" class="card"><div id="stQ"></div><div id="stA" hidden></div></div>
+      <div class="frow center" id="stBtns1"><button type="button" class="tb primary" id="stShow">Show answer</button></div>
+      <div class="frow center" id="stBtns2" hidden><button type="button" class="tb" id="stAgain">Didn't know it, ask again</button><button type="button" class="tb primary" id="stGood">Knew it</button></div>
+    </div>
+    <div id="stDone" hidden><p id="stScore"></p><div class="frow"><button type="button" class="tb primary" id="stAgainAll">Study again</button></div></div>
+    <div class="dact"><button value="cancel" class="tb">Close</button></div>
+  </form>
+</dialog>
+
+<!-- Version history -->
+<dialog id="dHist" class="wide">
+  <form method="dialog">
+    <h2>Version history</h2>
+    <p class="muted small">Every sync to your GitHub keeps a version. Open an older one as a copy, or put it back in place of the current notebook.</p>
+    <ul id="hlist" class="blist"></ul>
     <div class="dact"><button value="cancel" class="tb">Close</button></div>
   </form>
 </dialog>
@@ -425,6 +507,10 @@ y = sin(x)</textarea></label>
           <li><b>Links</b>: give anything a link to a web page or another page (side panel). Ctrl+click to follow it.</li>
           <li><b>Bookmarks</b>: name and star a page (★ in the Pages panel), then jump to it from the top bar.</li>
           <li><b>Pen presets</b>: click + next to the colours to save your favourite pen; right-click one to remove it.</li>
+          <li><b>Study tape</b> (U): drag to cover answers, tap to reveal. <b>Study</b> quizzes you from question/answer tables.</li>
+          <li><b>Zoom writing box</b>: write large at the bottom of the screen; it lands small and neat on the page.</li>
+          <li><b>Voice typing</b> and <b>read aloud</b> are in the toolbar. The <b>Focus</b> timer is at the top.</li>
+          <li><b>Take a photo</b> of a worksheet and drag its four corners to straighten it like a scanner.</li>
         </ul>
       </div>
       <div>
@@ -434,7 +520,7 @@ y = sin(x)</textarea></label>
           <tr><td>P / B / M</td><td>Pen / fountain pen / highlighter</td></tr>
           <tr><td>E / K</td><td>Eraser / laser pointer</td></tr>
           <tr><td>S, L, A, R, O</td><td>Shapes, line, arrow, rectangle, ellipse</td></tr>
-          <tr><td>T / N</td><td>Text / sticky note</td></tr>
+          <tr><td>T / N / U</td><td>Text / sticky note / study tape</td></tr>
           <tr><td>F / G</td><td>Formula / graph</td></tr>
           <tr><td>Ctrl+F</td><td>Search all notes</td></tr>
           <tr><td>Ctrl+Z / Ctrl+Y</td><td>Undo / redo</td></tr>

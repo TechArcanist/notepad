@@ -21,6 +21,20 @@ A free notebook and whiteboard that runs in any web browser. No account, no inst
 - Record audio while you write. Each stroke is linked to the moment you wrote it
 - Play back and watch your notes appear in sync, or select any note and press "Play from when this was written"
 
+**Study and focus**
+- Study tape: cover answers with coloured tape and tap to reveal them, for self-testing
+- Flashcard study mode: quiz yourself from two-column tables or `Q:`/`A:` text; cards you miss come back
+- Focus timer (Pomodoro) with automatic breaks and a sound when time is up
+- Zoom writing box: write large in a magnified strip and it lands neatly small on the page, sliding along as you write
+- Voice typing (speak and it types) and read aloud (skips anything still hidden under study tape)
+- Document scanner: drag four corners onto a photo of a page and it's flattened into a clean, straight scan
+- AI background remover: cut out the subject of a photo, on your device (BRIA RMBG-1.4 model, about 45 MB one-time download, free for non-commercial use)
+- Stickers and symbols: marks, emoji, science icons, geometry marks and circuit symbols drawn in your ink colour
+- Page tags and a page filter (all, bookmarked, or by tag); page names and tags are searchable
+- Classroom mode for live sessions: students watch, follow the teacher's page and laser, and can be let in automatically
+- Version history: see and restore older versions of a notebook from your GitHub
+- Export to PowerPoint (typed text stays editable) and Word (page pictures plus editable typed text and tables)
+
 **Across devices and people**
 - Cloud: save notebooks to a private repository on your own GitHub (fine-grained token, one repository only). Syncs automatically. Pictures and audio are stored as separate files so only changes are uploaded. If a notebook changed on two devices, both versions are kept
 - View-only share links: a quick link with the notes packed inside it (no upload, best without pictures), or a link through a secret GitHub Gist (works with pictures)
@@ -112,7 +126,9 @@ Everything stays in the browser on your device (IndexedDB) unless you choose oth
 - **Share links** put a copy in the link itself, or in a secret Gist on your GitHub.
 - **Live sessions** send changes directly to the people in the session. The PeerJS service only introduces the browsers to each other.
 
-The formula engine (MathJax), PDF tools (jsPDF, PDF.js), handwriting reader (Tesseract) and live-session library (PeerJS) load from public CDNs the first time they are needed, and are cached for offline use after that.
+The formula engine (MathJax), PDF tools (jsPDF, PDF.js), handwriting reader (Tesseract), live-session library (PeerJS) and Office export libraries (PptxGenJS, docx) load from public CDNs, and the background-remover model loads from Hugging Face, the first time they are needed, and are cached for offline use after that.
+
+**Voice typing** uses your browser's built-in speech service: Chrome and Edge send the audio to Google or Microsoft to convert it to text, and Safari uses Apple. The app asks before the first use.
 
 **Built-in protections**
 - Every outside library is checked with an integrity hash, so the browser refuses a file that has been altered.
@@ -125,3 +141,5 @@ The formula engine (MathJax), PDF tools (jsPDF, PDF.js), handwriting reader (Tes
 ## Licence
 
 MIT. Free to use, change and share.
+
+The optional AI background remover downloads the BRIA RMBG-1.4 model, whose own licence allows non-commercial use only. If you ever use this app commercially, remove that feature or get a commercial licence from BRIA.
