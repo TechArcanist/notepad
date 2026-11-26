@@ -1,5 +1,5 @@
 /* NotePad Studio offline support: keeps the app and its libraries cached so it works without internet. */
-const CACHE = 'notepad-studio-v5';
+const CACHE = 'notepad-studio-v6';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

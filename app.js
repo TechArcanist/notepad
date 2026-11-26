@@ -18,6 +18,11 @@ const CDN = {
   tesseract: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',
   peerjs: 'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'
 };
+// "Sign in with GitHub" settings. Both values are public (they are shown on the GitHub App's page).
+const GH_APP = { slug: '', clientId: '' };
+const AUTH_URL = '/.netlify/functions/gh-auth';
+const NEW_HOME = ''; // the app's new address, shown as a notice on the old one
+const signinReady = () => !!(GH_APP.slug && GH_APP.clientId) && location.protocol === 'https:';
 // Integrity hashes: the browser refuses a library file if even one byte differs from the version checked here.
 const SRI = {
   [CDN.mathjax]: 'sha384-KKWa9jJ1MZvssLeOoXG6FiOAZfAgmzsIIfw8BXwI9+kYm0lPCbC6yTQPBC00F1/L',
@@ -2099,9 +2104,10 @@ function goto(i) {
   [...$('plist').children].forEach((el, j) => el.classList.toggle('on', j === i));
   const on = $('plist').children[i]; if (on) on.scrollIntoView({ block: 'nearest' });
 }
-function addPage() { finishEdit(); pages.splice(cur + 1, 0, newPage(P())); goto(cur + 1); buildPages(); dirty(); toast('Page ' + (cur + 1) + ' added'); }
+function addPage() { finishEdit(); if (!allowPages(pages.length + 1)) return; pages.splice(cur + 1, 0, newPage(P())); goto(cur + 1); buildPages(); dirty(); toast('Page ' + (cur + 1) + ' added'); }
 function dupPage() {
-  finishEdit(); const p = P(), c = newPage(p); c.w = p.w; c.h = p.h; c.items = p.items.map(clone);
+  finishEdit(); if (!allowPages(pages.length + 1)) return;
+  const p = P(), c = newPage(p); c.w = p.w; c.h = p.h; c.items = p.items.map(clone);
   pages.splice(cur + 1, 0, c); goto(cur + 1); buildPages(); dirty(); toast('Page duplicated');
 }
 function delPage() {
@@ -2278,7 +2284,9 @@ function openTemplates() {
   $('dTpl').showModal();
 }
 function addTemplatePage(k) {
-  const pg = buildTemplate(k), replace = !P().items.length; pg.title = TEMPLATES[k][0];
+  const replace = !P().items.length;
+  if (!allowPages(replace ? pages.length : pages.length + 1)) return;
+  const pg = buildTemplate(k); pg.title = TEMPLATES[k][0];
   if (replace) pages[cur] = pg; else pages.splice(cur + 1, 0, pg);
   goto(replace ? cur : cur + 1); buildPages(); dirty(); toast(TEMPLATES[k][0] + ' added. Double-click text or table cells to type.');
 }
@@ -2559,6 +2567,7 @@ async function openBookFile(f) {
     audio.push(...await audioFromData(data.audio || []));
     const b = { id: uid(), name: (data.name || f.name.replace(/\.notepad\.json$|\.json$/i, '')).slice(0, 80), folder: data.folder || '', tags: Array.isArray(data.tags) ? data.tags : [], created: Date.now(), updated: Date.now(), audio, pages: data.pages.filter(p => p && p.w > 0 && p.h > 0 && Array.isArray(p.items)) };
     if (!b.pages.length) throw new Error('bad');
+    if (!allowPages(b.pages.length)) return;
     await saveNow(); loadBook(b); await saveNow(); toast('Opened “' + b.name + '”');
     if ($('dBooks').open) listBooks();
   } catch (_) { toast('That file is not a NotePad Studio notebook.'); }
@@ -2570,6 +2579,8 @@ async function importPdf(file) {
     await loadScript(CDN.pdfjs);
     const lib = window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc = CDN.pdfworker;
     const pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise, n = pdf.numPages;
+    const willReplace = pages.length === 1 && !P().items.length;
+    if (!allowPages(willReplace ? n : pages.length + n)) { $('toast').hidden = true; return; }
     if (n > 80 && !confirm('This PDF has ' + n + ' pages. Import them all? It may take a while.')) return;
     const fresh = [], k = 96 / 72;
     for (let i = 1; i <= n; i++) {
@@ -2597,6 +2608,7 @@ async function importPdf(file) {
   } catch (e) { toast('Could not import that PDF: ' + (e.message || e)); }
 }
 async function importImagePages(files) {
+  if (!allowPages(pages.length + files.length)) return;
   const fresh = [];
   for (const f of files) {
     try {
@@ -2782,16 +2794,96 @@ async function indexHandwriting() {
 }
 
 /* ================= GitHub storage (each person's own private repository) ================= */
-const GH = { token: lsGet('np-gh-token') || '', repo: lsGet('np-gh-repo') || '', branch: '', busy: false, again: false, timer: 0, last: +(lsGet('np-gh-last') || 0) };
+const GH = { token: lsGet('np-gh-token') || '', mode: 'pat', refresh: '', exp: 0, rexp: 0, refreshing: null, repo: lsGet('np-gh-repo') || '', branch: '', busy: false, again: false, timer: 0, last: +(lsGet('np-gh-last') || 0) };
+(() => { // a saved "Sign in with GitHub" session takes priority over a personal token
+  let a = null; try { a = JSON.parse(lsGet('np-gh-auth') || 'null'); } catch (_) { a = null; }
+  if (a && a.token) Object.assign(GH, { mode: 'app', token: a.token, refresh: a.refresh || '', exp: a.exp || 0, rexp: a.rexp || 0 });
+})();
+function setAuth(j) {
+  Object.assign(GH, { mode: 'app', token: j.access_token, refresh: j.refresh_token || '', exp: j.expires_in ? Date.now() + j.expires_in * 1000 : 0, rexp: j.refresh_token_expires_in ? Date.now() + j.refresh_token_expires_in * 1000 : 0 });
+  lsSet('np-gh-auth', JSON.stringify({ token: GH.token, refresh: GH.refresh, exp: GH.exp, rexp: GH.rexp }));
+}
+function signedOut(msg) {
+  GH.token = ''; GH.mode = 'pat'; lsSet('np-gh-auth', ''); clearTimeout(GH.timer);
+  ghStatus('err', msg); toast(msg, signinReady() ? 'Sign in' : null, () => ghStartSignIn(false), 12000);
+}
+async function ensureToken() { // sign-in tokens last 8 hours; renew them quietly with the refresh token
+  if (GH.mode !== 'app' || !GH.exp || GH.exp - Date.now() > 5 * 60e3) return;
+  if (!GH.refresh || (GH.rexp && GH.rexp < Date.now())) { signedOut('Your GitHub sign-in expired. Sign in again to keep syncing.'); throw Object.assign(new Error('Signed out'), { status: 401, quiet: true }); }
+  if (!GH.refreshing) GH.refreshing = (async () => {
+    const r = await fetch(AUTH_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: GH.refresh }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.access_token) { signedOut('Your GitHub sign-in expired. Sign in again to keep syncing.'); throw Object.assign(new Error('Signed out'), { status: 401, quiet: true }); }
+    setAuth(j);
+  })().finally(() => { GH.refreshing = null; });
+  await GH.refreshing;
+}
+async function ghStartSignIn(install) {
+  if (!signinReady()) { openCloud(); return; }
+  finishEdit(); await saveNow();
+  const s = b64u(crypto.getRandomValues(new Uint8Array(18)));
+  lsSet('np-gh-state', s);
+  location.href = install ? 'https://github.com/apps/' + GH_APP.slug + '/installations/new?state=' + s
+    : 'https://github.com/login/oauth/authorize?client_id=' + encodeURIComponent(GH_APP.clientId) + '&state=' + s;
+}
+async function ghCallback() { // GitHub sends people back here with ?code=…&state=…
+  const q = new URLSearchParams(location.search), code = q.get('code'), state = q.get('state');
+  if (!code) return;
+  history.replaceState(null, '', location.pathname + location.hash);
+  const want = lsGet('np-gh-state'); lsSet('np-gh-state', '');
+  if (!state || !want || state !== want) { toast('Sign-in was stopped for your safety because it did not start on this page. Please try again.', null, null, 9000); return; }
+  try {
+    toast('Signing in…', null, null, 30000);
+    const r = await fetch(AUTH_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.access_token) throw new Error(j.error || 'GitHub did not complete the sign-in.');
+    setAuth(j); GH.repo = ''; GH.branch = ''; lsSet('np-gh-repo', '');
+    await ghFindRepo();
+  } catch (e) { toast('Sign-in failed: ' + e.message, null, null, 9000); }
+}
+async function ghFindRepo() {
+  const inst = await gh('/user/installations'), mine = (inst.installations || []).filter(i => i.app_slug === GH_APP.slug), repos = [];
+  for (const i of mine) { const r = await gh('/user/installations/' + i.id + '/repositories?per_page=100'); repos.push(...(r.repositories || [])); }
+  $('toast').hidden = true;
+  if (!repos.length) { openCloud('Almost done: click “2 · Connect with GitHub” and give NotePad Studio access to your notes repository.'); return; }
+  const pref = repos.find(r => r.name === 'notepad-notes');
+  if (repos.length === 1 || pref) { await ghUseRepo(pref || repos[0]); return; }
+  openCloud('Which repository should hold your notes?');
+  const s = $('ghPickSel'); s.innerHTML = '';
+  repos.forEach(r => s.append(h('option', { value: r.full_name, text: r.full_name + (r.private ? '' : ' (public!)') })));
+  $('ghPick').hidden = false;
+  $('ghPickOk').onclick = () => ghUseRepo(repos.find(r => r.full_name === s.value));
+}
+async function ghUseRepo(r) {
+  if (!r) return;
+  if (!r.private && !confirm(r.full_name + ' is PUBLIC, so anyone could read your notes. Use it anyway?')) return;
+  GH.repo = r.full_name; GH.branch = r.default_branch || 'main'; lsSet('np-gh-repo', GH.repo);
+  $('ghPick').hidden = true; $('ghGate').hidden = true; ghUI();
+  toast('Signed in. Your notes now save privately to ' + GH.repo + '.', null, null, 6000);
+  await ghSync(true);
+}
+function openCloud(gateMsg) {
+  finishEdit();
+  $('ghGate').textContent = gateMsg || ''; $('ghGate').hidden = !gateMsg;
+  ghUI(); ghMsg(''); if (!$('dCloud').open) $('dCloud').showModal();
+}
+/* Free use without signing in is one page per notebook; signing in (free) unlocks more. */
+function allowPages(total) {
+  if (total <= 1 || !signinReady() || (GH.token && GH.repo) || viewOnly || LV.peer) return true;
+  openCloud('Sign in with GitHub to add more pages. It’s free, and your notes are saved privately on your own GitHub.');
+  return false;
+}
 const EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/svg+xml': 'svg', 'image/gif': 'gif', 'image/webp': 'webp', 'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/ogg': 'ogg', 'audio/wav': 'wav', 'audio/mpeg': 'mp3' };
 const MIME = Object.fromEntries(Object.entries(EXT).map(([k, v]) => [v, k]));
 async function gh(path, opts) {
   opts = opts || {};
+  await ensureToken();
   const headers = { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + GH.token, 'X-GitHub-Api-Version': '2022-11-28' };
   if (opts.body) headers['Content-Type'] = 'application/json';
   const r = await fetch('https://api.github.com' + path, { method: opts.method || 'GET', headers, body: opts.body ? JSON.stringify(opts.body) : undefined, cache: 'no-store' });
   if (r.status === 204) return null;
   const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && GH.mode === 'app') { signedOut('Your GitHub sign-in has ended. Sign in again to keep syncing.'); throw Object.assign(new Error('Signed out'), { status: 401, quiet: true }); }
   if (!r.ok) { const e = new Error(j.message || ('GitHub error ' + r.status)); e.status = r.status; throw e; }
   return j;
 }
@@ -2800,13 +2892,15 @@ async function dataToB64(d) { const m = d.match(/^data:[^,]*?(;base64)?,/); if (
 function ghMsg(t) { $('ghMsg').textContent = t || ''; }
 function ghStatus(s, msg) {
   const b = $('cloudBtn'); b.classList.remove('ok', 'err', 'busy'); if (s) b.classList.add(s);
-  $('cloudLbl').textContent = !GH.token ? 'Cloud' : s === 'busy' ? 'Syncing…' : s === 'err' ? 'Sync problem' : 'Synced';
+  $('cloudLbl').textContent = !(GH.token && GH.repo) ? (signinReady() ? 'Sign in' : 'Cloud') : s === 'busy' ? 'Syncing…' : s === 'err' ? 'Sync problem' : 'Synced';
   b.title = msg || (GH.token ? 'Saved to GitHub: ' + GH.repo : 'Save notes to your own GitHub so you can open them on any device');
   if ($('dCloud').open) { ghUI(); if (msg) ghMsg(msg); }
 }
 function ghUI() {
-  const on = !!(GH.token && GH.repo);
-  $('ghOff').hidden = on; $('ghOn').hidden = !on; $('ghConnect').hidden = on;
+  const on = !!(GH.token && GH.repo), ready = signinReady();
+  $('ghOn').hidden = !on; $('ghSign').hidden = on || !ready; $('ghAdv').hidden = on;
+  if (!ready) $('ghAdv').open = true;
+  $('ghTitle').textContent = on ? 'Your notes on GitHub' : ready ? 'Sign in to save your notes' : 'Save notes to your GitHub';
   if (on) {
     $('ghWhere').textContent = GH.repo; $('ghOpenRepo').href = 'https://github.com/' + GH.repo;
     $('ghLast').textContent = GH.last ? 'Last synced ' + new Date(GH.last).toLocaleString() : 'Not synced yet.';
@@ -2816,7 +2910,7 @@ function ghSoon() { if (!GH.token || !GH.repo || viewOnly) return; clearTimeout(
 async function ghConnect() {
   const token = $('ghTok').value.trim(), repo = $('ghRepo').value.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/, '').replace(/\/+$/, '');
   if (!token || !/^[\w.-]+\/[\w.-]+$/.test(repo)) { ghMsg('Enter your token and the repository as owner/name, for example your-name/my-notes.'); return; }
-  GH.token = token; GH.repo = repo; GH.branch = ''; ghMsg('Checking…');
+  GH.token = token; GH.mode = 'pat'; GH.exp = 0; lsSet('np-gh-auth', ''); GH.repo = repo; GH.branch = ''; ghMsg('Checking…');
   try {
     const r = await gh('/repos/' + repo);
     if (!r.private && !confirm('This repository is PUBLIC, so anyone could read your notes. Connect anyway?')) { GH.token = ''; ghMsg('Cancelled. Use a private repository.'); return; }
@@ -2831,7 +2925,7 @@ async function ghConnect() {
 }
 function ghDisconnect() {
   if (!confirm('Disconnect from GitHub on this device? Your notebooks stay in this browser and on GitHub.')) return;
-  GH.token = ''; lsSet('np-gh-token', ''); clearTimeout(GH.timer); ghUI(); ghStatus(''); ghMsg('Disconnected.');
+  GH.token = ''; GH.mode = 'pat'; lsSet('np-gh-token', ''); lsSet('np-gh-auth', ''); clearTimeout(GH.timer); ghUI(); ghStatus(''); ghMsg('Disconnected.');
 }
 async function ghHead(retry) {
   try {
@@ -2957,7 +3051,7 @@ async function ghSync(manual) {
     if ($('dBooks').open) listBooks();
   } catch (e) {
     const msg = e.status === 401 ? 'GitHub no longer accepts your token. Reconnect in Cloud.' : e.status === 403 || e.status === 404 ? 'GitHub refused access. Check the token still has Contents: Read and write on ' + GH.repo + '.' : 'Sync problem: ' + (e.message || e);
-    ghStatus('err', msg); if (manual) toast(msg);
+    if (!e.quiet) { ghStatus('err', msg); if (manual) toast(msg); }
   }
   GH.busy = false;
   if (GH.again) { GH.again = false; ghSoon(); }
@@ -3015,6 +3109,7 @@ async function openShared() {
   } catch (_) { toast('That shared link could not be opened. It may be incomplete or deleted.'); history.replaceState(null, '', location.pathname); return false; }
 }
 async function saveSharedCopy() {
+  if (signinReady() && pages.length > 1 && !(GH.token && GH.repo)) { viewOnly = false; const ok = allowPages(pages.length); viewOnly = true; if (!ok) return; }
   viewOnly = false; document.body.classList.remove('viewonly'); $('vbar').hidden = true;
   book.id = uid(); book.name = (book.name || 'Shared notebook') + ' (copy)'; $('bookname').value = book.name;
   history.replaceState(null, '', location.pathname); unsaved = true; await saveNow(); setTool('pen');
@@ -3347,7 +3442,9 @@ function wire() {
     if (!a) { e.preventDefault(); $('pwE').textContent = 'Type the password.'; return; }
     if (!$('pw2').hidden && (a.length < 4 || a !== b)) { e.preventDefault(); $('pwE').textContent = a.length < 4 ? 'Use at least 4 characters.' : 'The two passwords are different.'; }
   });
-  $('cloudBtn').onclick = () => { finishEdit(); ghUI(); ghMsg(''); $('dCloud').showModal(); };
+  $('cloudBtn').onclick = () => openCloud();
+  $('ghSignIn').onclick = () => ghStartSignIn(true);
+  $('ghSignInAgain').onclick = () => ghStartSignIn(false);
   $('ghConnect').onclick = ghConnect; $('ghDisc').onclick = ghDisconnect; $('ghSyncBtn').onclick = () => ghSync(true);
   $('ghTok').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ghConnect(); } });
   $('ghRepo').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ghConnect(); } });
@@ -3393,7 +3490,11 @@ async function init() {
   else loadBook(b || newBook('My notes'));
   if (firstRun) { saveNow(); setTimeout(() => toast('Welcome! Draw with the pen, type with T, paste pictures or formulas with Ctrl+V. Press ? for everything.', 'Show guide', () => $('dHelp').showModal(), 9000), 400); }
   const lm = location.hash.match(/^#live=([\w-]+)/); if (lm) lvInvite(lm[1]);
-  if (GH.token && GH.repo) setTimeout(() => ghSync(), 1500);
+  if (new URLSearchParams(location.search).get('code')) await ghCallback();
+  else if (GH.token && GH.repo) setTimeout(() => ghSync(), 1500);
+  if (NEW_HOME && location.hostname === 'techarcanist.com') {
+    toast('NotePad Studio has a new home. To bring notebooks along, download each one (Save / Export → Download notebook file) and open it there.', 'Go to new address', () => { location.href = NEW_HOME; }, 60000);
+  }
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => { });
 }
 init();

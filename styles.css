@@ -226,6 +226,12 @@ a.tb{text-decoration:none;color:var(--text)}
 .steps{padding-left:20px}
 .steps li{margin:6px 0}
 .steps a{color:var(--on)}
+.gate{background:var(--on-soft);border:1px solid var(--on);border-radius:10px;padding:10px 12px;font-weight:600}
+.big-steps li{margin:12px 0}
+.big-steps .tb{margin-right:6px}
+.linkbtn{border:0;background:none;color:var(--on);padding:0;text-decoration:underline;cursor:pointer}
+#ghAdv{margin-top:10px}
+#ghAdv summary{cursor:pointer;color:var(--muted)}
 #cloudBtn.ok svg.i{color:#16a34a}
 #cloudBtn.err svg.i{color:var(--danger)}
 #cloudBtn.busy svg.i{animation:pulse 1s infinite}

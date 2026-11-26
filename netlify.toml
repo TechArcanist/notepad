@@ -1,0 +1,21 @@
+# Netlify settings for NotePad Studio. The site is plain files, so there is no build step.
+[build]
+  publish = "."
+  functions = "netlify/functions"
+
+# Extra protection sent with every page (the page also carries its own content security policy).
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "frame-ancestors 'none'"
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+    Permissions-Policy = "camera=(self), microphone=(self), geolocation=(), payment=()"
+    Strict-Transport-Security = "max-age=31536000"
+
+# The offline script must always be checked for updates.
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"

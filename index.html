@@ -300,7 +300,19 @@ y = sin(x)</textarea></label>
 <!-- GitHub storage -->
 <dialog id="dCloud" class="wide">
   <form method="dialog">
-    <h2>Save notes to your GitHub</h2>
+    <h2 id="ghTitle">Save notes to your GitHub</h2>
+    <p id="ghGate" class="gate" hidden></p>
+    <div id="ghSign" hidden>
+      <p class="small">Free, private, and yours: notebooks are saved in a <b>private repository on your own GitHub</b>, so you can open them on any device. This website never gets a copy, and it can only reach the one repository you choose.</p>
+      <ol class="small steps big-steps">
+        <li><a class="tb" href="https://github.com/new?name=notepad-notes&amp;visibility=private&amp;description=My%20NotePad%20Studio%20notes" target="_blank" rel="noopener">1 · Create my notes repository</a> <span class="muted">Opens GitHub with everything filled in. Just click “Create repository”. Skip this if you already have one.</span></li>
+        <li><button type="button" class="tb primary" id="ghSignIn">2 · Connect with GitHub</button> <span class="muted">Choose “Only select repositories” and pick <b>notepad-notes</b>.</span></li>
+      </ol>
+      <p class="small">Already connected on another device? <button type="button" class="linkbtn" id="ghSignInAgain">Sign in</button></p>
+      <div id="ghPick" hidden><label>Which repository holds your notes? <select id="ghPickSel"></select></label> <button type="button" class="tb sm primary" id="ghPickOk">Use this one</button></div>
+    </div>
+    <details id="ghAdv">
+      <summary class="small">Advanced: connect with a personal access token instead</summary>
     <div id="ghOff">
       <p class="small">Your notebooks are saved as files in a <b>private repository on your own GitHub account</b>, so you can open them on any device. Nobody else, including this website, gets a copy.</p>
       <ol class="small steps">
@@ -314,7 +326,9 @@ y = sin(x)</textarea></label>
       </div>
       <label class="chk"><input type="checkbox" id="ghRemember" checked> Remember on this device (untick on shared computers)</label>
       <p class="muted small">The token stays in this browser and is only ever sent to GitHub. It can only reach the one repository you chose.</p>
+      <div class="frow"><button type="button" class="tb" id="ghConnect">Connect with token</button></div>
     </div>
+    </details>
     <div id="ghOn" hidden>
       <p>Connected to <b id="ghWhere"></b>.</p>
       <p id="ghLast" class="muted small"></p>
@@ -326,7 +340,7 @@ y = sin(x)</textarea></label>
       <p class="muted small">Notebooks sync automatically a little after you stop editing, and when the app opens. If the same notebook was changed on two devices, both versions are kept.</p>
     </div>
     <p id="ghMsg" class="small" aria-live="polite"></p>
-    <div class="dact"><button value="cancel" class="tb">Close</button><button type="button" class="tb primary" id="ghConnect">Connect</button></div>
+    <div class="dact"><button value="cancel" class="tb">Close</button></div>
   </form>
 </dialog>
 
