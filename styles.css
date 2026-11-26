@@ -211,6 +211,26 @@ mark{background:#ffe066;color:#111;border-radius:2px;padding:0 1px}
 .tpls b{font-size:14px}
 .tpls span{font-size:12px;color:var(--muted)}
 
+/* pen presets */
+.pre{width:28px;height:28px;padding:0;border:1px solid var(--line);border-radius:8px;background:#fff;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.pre:hover{border-color:var(--on)}
+.pre.add{background:var(--btn);color:var(--muted);font-size:17px;line-height:1}
+.pre svg{display:block}
+#bmsel{max-width:150px}
+
+/* view-only shared notebooks */
+#vbar{position:fixed;z-index:26;left:50%;top:64px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  background:var(--panel);border:1px solid var(--on);border-radius:12px;padding:6px 10px;box-shadow:var(--shadow);max-width:calc(100vw - 16px)}
+body.viewonly #rail,body.viewonly .stylebar,body.viewonly .edit-only,body.viewonly #pmark,body.viewonly #pdup,body.viewonly #pdel{display:none!important}
+a.tb{text-decoration:none;color:var(--text)}
+.steps{padding-left:20px}
+.steps li{margin:6px 0}
+.steps a{color:var(--on)}
+#cloudBtn.ok svg.i{color:#16a34a}
+#cloudBtn.err svg.i{color:var(--danger)}
+#cloudBtn.busy svg.i{animation:pulse 1s infinite}
+#liveBtn.on{background:#16a34a;border-color:#16a34a;color:#fff}
+
 #print{display:none}
 @media print{
   @page{margin:0}

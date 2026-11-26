@@ -14,7 +14,9 @@ const CDN = {
   mathjax: 'https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js',
   jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
   pdfjs: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
-  pdfworker: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'
+  pdfworker: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
+  tesseract: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',
+  peerjs: 'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'
 };
 const SIZES = { a5: ['A5', 148, 210], a4: ['A4', 210, 297], a3: ['A3', 297, 420], letter: ['US Letter', 215.9, 279.4], legal: ['US Legal', 215.9, 355.6], slide: ['Slide 16:9', 142.9, 254], board: ['Whiteboard', 420, 594], bigboard: ['Big whiteboard', 594, 841] };
 const INF_W = 3200, INF_H = 2400;
@@ -74,6 +76,9 @@ const I = {
   template: '<rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="1"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="1"/><path d="M16.75 13.5v7M13.25 17h7"/>',
   ruler: '<path d="M3 16.5L16.5 3 21 7.5 7.5 21z"/><path d="M7 12.5l2 2M9.8 9.7l1.4 1.4M12.6 6.9l2 2M15.4 4.1l1.4 1.4"/>',
   prot: '<path d="M2.5 18.5a9.5 9.5 0 0119 0z"/><path d="M12 18.5l5-6.5M6.2 13.5l1.2 1M12 9v1.6M17.8 13.5l-1.2 1"/>',
+  cloud: '<path d="M7 18.5h10.5a4 4 0 00.6-7.95A6 6 0 006.4 9.1 4.75 4.75 0 007 18.5z"/>',
+  users: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.3 3-5.2 6-5.2s5.4 1.9 6 5.2"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.4c2.4.2 4 1.8 4.5 4.6"/>',
+  star: '<path d="M12 3.5l2.6 5.5 6 .7-4.4 4.1 1.2 6-5.4-3-5.4 3 1.2-6L3.4 9.7l6-.7z"/>',
   rect: '<rect x="4" y="6" width="16" height="12" rx="1"/>', round: '<rect x="4" y="6" width="16" height="12" rx="4"/>',
   ellipse: '<ellipse cx="12" cy="12" rx="8.5" ry="6.5"/>', tri: '<path d="M12 4.5l8.5 15h-17z"/>', rtri: '<path d="M5 4.5v15h15z"/><path d="M5 16h3v3.5"/>',
   diamond: '<path d="M12 3.5l8.5 8.5-8.5 8.5L3.5 12z"/>', star: '<path d="M12 3.5l2.6 5.5 6 .7-4.4 4.1 1.2 6-5.4-3-5.4 3 1.2-6L3.4 9.7l6-.7z"/>',
@@ -373,6 +378,15 @@ function drawText(g, it) {
   g.textAlign = it.align || 'left';
   const tx = it.align === 'center' ? it.x + it.w / 2 : it.align === 'right' ? it.x + it.w - pad : it.x + pad;
   it.lines.forEach((l, i) => g.fillText(l, tx, it.y + pad + i * lh + it.size * 0.12));
+  if (it.link || autoLink(it)) {
+    g.strokeStyle = it.color; g.lineWidth = Math.max(1, it.size / 14); g.beginPath();
+    it.lines.forEach((l, i) => {
+      const lw = g.measureText(l).width, y = it.y + pad + i * lh + it.size * 1.12;
+      const x0 = it.align === 'center' ? tx - lw / 2 : it.align === 'right' ? tx - lw : tx;
+      g.moveTo(x0, y); g.lineTo(x0 + lw, y);
+    });
+    g.stroke();
+  }
   g.textAlign = 'left';
 }
 
@@ -642,6 +656,24 @@ function drawOverlay(g) {
     g.beginPath(); drag.pts.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.fill(); g.stroke(); g.setLineDash([]);
   }
   drawInstruments(g, k);
+  // link badges
+  for (const it of P().items) {
+    if (!(it.link || autoLink(it)) || it === hideItem) continue;
+    const c = corners(it)[1], r = 8 * k;
+    if (c[0] < view.x - 20 || c[0] > view.x + view.w + 20 || c[1] < view.y - 20 || c[1] > view.y + view.h + 20) continue;
+    g.fillStyle = '#2f5bea'; g.beginPath(); g.arc(c[0], c[1], r, 0, TAU); g.fill();
+    g.strokeStyle = '#fff'; g.lineWidth = 1.6 * k; g.beginPath(); g.moveTo(c[0] - 3 * k, c[1] + 3 * k); g.lineTo(c[0] + 3.5 * k, c[1] - 3.5 * k); g.moveTo(c[0] - 0.5 * k, c[1] - 3.5 * k); g.lineTo(c[0] + 3.5 * k, c[1] - 3.5 * k); g.lineTo(c[0] + 3.5 * k, c[1] + 0.5 * k); g.stroke();
+  }
+  // other people's cursors in a live session
+  const now = performance.now();
+  for (const cu of LV.cursors.values()) {
+    if (cu.page !== P().id || now - cu.at > 8000) continue;
+    g.fillStyle = cu.color || '#e11d48'; g.strokeStyle = '#fff'; g.lineWidth = 1.2 * k;
+    g.beginPath(); g.moveTo(cu.x, cu.y); g.lineTo(cu.x + 4 * k, cu.y + 15 * k); g.lineTo(cu.x + 7.5 * k, cu.y + 9.5 * k); g.lineTo(cu.x + 14 * k, cu.y + 8.5 * k); g.closePath(); g.fill(); g.stroke();
+    g.font = '600 ' + 11 * k + 'px system-ui,sans-serif'; g.textBaseline = 'top';
+    const tw = g.measureText(cu.name || 'Guest').width;
+    g.fillRect(cu.x + 12 * k, cu.y + 14 * k, tw + 10 * k, 17 * k); g.fillStyle = '#fff'; g.fillText(cu.name || 'Guest', cu.x + 17 * k, cu.y + 17 * k);
+  }
   if (laser.length) {
     const now = performance.now(); g.lineCap = 'round'; g.lineJoin = 'round';
     g.shadowColor = '#ff2d2d'; g.shadowBlur = 12 * k;
@@ -820,23 +852,31 @@ function serItem(i) { const o = {}; for (const k in i) if (!RUNTIME[k]) o[k] = i
 function serPage(p) {
   const o = { id: p.id, w: p.w, h: p.h, paper: p.paper, pcolor: p.pcolor, items: p.items.map(serItem) };
   if (p.inf) o.inf = true; if (p.pt) o.pt = p.pt; if (p.ptext) o.ptext = p.ptext;
+  if (p.title) o.title = p.title; if (p.mark) o.mark = true; if (p.htext) o.htext = p.htext;
   return o;
 }
-let saveT = 0, saving = false;
-function dirty() { $('saved').textContent = 'Saving…'; clearTimeout(saveT); saveT = setTimeout(saveNow, 700); thumbSoon(); }
+let saveT = 0, saving = false, unsaved = false;
+function dirty() { unsaved = true; $('saved').textContent = viewOnly ? 'View only' : 'Saving…'; clearTimeout(saveT); saveT = setTimeout(saveNow, 700); thumbSoon(); lvChanged(); }
 async function saveNow() {
   clearTimeout(saveT); if (!book) return;
+  if (viewOnly) { $('saved').textContent = 'View only'; return; }
   growInf();
-  book.updated = Date.now(); book.pages = pages.map(serPage); book.name = $('bookname').value.trim() || 'Untitled notebook';
+  if (unsaved || !book.updated) { book.updated = Date.now(); unsaved = false; }
+  book.pages = pages.map(serPage); book.name = $('bookname').value.trim() || 'Untitled notebook';
   if (!DB.db) { $('saved').textContent = 'Not saved'; return; }
   if (saving) { saveT = setTimeout(saveNow, 300); return; }
   saving = true;
-  try { await DB.put(book); $('saved').textContent = 'Saved'; lsSet('np-last', book.id); }
+  try {
+    const rec = keys[book.id] ? await sealBook(book, keys[book.id]) : book;
+    await DB.put(rec); $('saved').textContent = keys[book.id] ? 'Saved 🔒' : 'Saved'; lsSet('np-last', book.id); ghSoon();
+  }
   catch (e) { $('saved').textContent = 'Not saved'; toast('Could not save: ' + (e && e.name === 'QuotaExceededError' ? 'this browser is out of space. Download a notebook file to keep your work.' : (e && e.message || 'unknown error'))); }
   saving = false;
 }
 function loadBook(b) {
   finishEdit(); stopRec(); stopPlay();
+  if (LV.peer && !LV.loading) lvStop();
+  delete b.lock; unsaved = false;
   book = b; cur = 0; sel = []; drag = null; endFast();
   book.audio = book.audio || []; book.tags = book.tags || []; book.folder = book.folder || '';
   pages = (b.pages && b.pages.length ? b.pages : [serPage(newPage())]).map(p => Object.assign({}, p, { items: (p.items || []).map(i => Object.assign({}, i)), undo: [], redo: [] }));
@@ -1043,7 +1083,10 @@ cv.addEventListener('pointerdown', e => {
     if (touches.size > 2) return;
     if (st.stylus) { startPan(e); return; }
   }
-  if (e.button === 1 || (e.button === 0 && (spaceDown || tool === 'hand'))) { e.preventDefault(); startPan(e); return; }
+  if (e.button === 0 && (e.ctrlKey || e.metaKey || tool === 'hand' || tool === 'laser' || present || viewOnly)) {
+    const lk = linkHit(pos(e)); if (lk && followLink(lk)) return;
+  }
+  if (e.button === 1 || (e.button === 0 && (spaceDown || tool === 'hand' || viewOnly))) { e.preventDefault(); startPan(e); return; }
   if (e.button !== 0) return;
   try { cv.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
   const p = pos(e), items = P().items;
@@ -1099,7 +1142,8 @@ cv.addEventListener('pointermove', e => {
     }
   }
   const p = pos(e);
-  if (!drag) { updCursor(p); return; }
+  if (LV.conns.length) lvPtr(p);
+  if (!drag) { updCursor(p); if (e.ctrlKey || e.metaKey || tool === 'hand' || viewOnly) { if (linkHit(p)) cv.style.cursor = 'pointer'; } return; }
   const it = drag.it;
   switch (drag.m) {
     case 'pan':
@@ -1349,6 +1393,7 @@ function finishEdit() {
     if (JSON.stringify(it.cells) !== e2.orig) pushUndo(e2.snap);
   }
   endFast(); redraw(); ui();
+  if (LV.queue.length) { const q = LV.queue; LV.queue = []; q.forEach(lvApply); }
 }
 $('ted').addEventListener('input', edInput);
 $('ted').addEventListener('keydown', e => {
@@ -1384,7 +1429,7 @@ function buildPropsSoon() { clearTimeout(bpT); bpT = setTimeout(buildProps, 120)
 function delSel() { if (!sel.length) return; commit(); P().items = P().items.filter(i => !sel.includes(i)); sel = []; buildProps(); endFast(); redraw(); }
 function clone(i) {
   const c = snapItem(i); if (c.fx) c.fx = Object.assign({}, c.fx); if (c.crop) c.crop = Object.assign({}, c.crop);
-  delete c.editCell; return c;
+  delete c.editCell; c.id = uid(); return c;
 }
 function regroup(copies) { const m = {}; copies.forEach(c => { if (c.gid) c.gid = m[c.gid] || (m[c.gid] = uid()); }); return copies; }
 function duplicate() {
@@ -1512,7 +1557,7 @@ function pasteClip() {
   P().items.push(...copies); setTool('select'); sel = copies; buildProps(); redraw();
 }
 document.addEventListener('paste', e => {
-  if (isTyping(e.target) || document.querySelector('dialog[open]')) return;
+  if (viewOnly || isTyping(e.target) || document.querySelector('dialog[open]')) return;
   const cd = e.clipboardData; if (!cd) return;
   const files = [...cd.files || []];
   const img = files.find(f => f.type.startsWith('image/')) || [...cd.items].filter(i => i.type.startsWith('image/')).map(i => i.getAsFile())[0];
@@ -1544,6 +1589,7 @@ desk.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfe
 desk.addEventListener('dragleave', e => { if (e.target === desk) desk.classList.remove('drop'); });
 desk.addEventListener('drop', async e => {
   desk.classList.remove('drop'); if (!e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault();
+  if (viewOnly) return toast('This shared notebook is view-only. Save a copy first.');
   const at = pos(e);
   for (const f of e.dataTransfer.files) {
     if (f.type.startsWith('image/')) await addImageFile(f, at);
@@ -1920,6 +1966,31 @@ function buildProps() {
       row(select(Object.fromEntries(Object.entries(FONTS).map(([k, v]) => [k, v[0]])), t.font || 'sans', v => change(() => { t.font = v; }), 'Font')),
       row(h('span', { class: 'small muted', text: 'Lines' }), bc, h('span', { class: 'small muted', text: 'Header' }), hc)));
   }
+  const inkSel = sel.filter(i => i.k === 'stroke' && !i.erase && !i.hl);
+  if (inkSel.length) {
+    box.append(sec('Handwriting', row(btn('Convert to text…', convertInk, 'primary', 'Read the selected handwriting and turn it into typed text')),
+      h('p', { class: 'small muted', text: 'Works best with neat, printed handwriting.' })));
+  }
+  if (one) {
+    const it = one, cur0 = it.link || '';
+    const ls = h('select', { 'aria-label': 'Link to' });
+    ls.append(h('option', { value: '', text: 'No link' }), h('option', { value: 'url', text: 'A web address…' }));
+    pages.forEach((pg, i) => { if (i !== cur) ls.append(h('option', { value: 'page:' + pg.id, text: 'Page ' + (i + 1) + (pg.title ? ': ' + pg.title : '') })); });
+    ls.value = cur0.startsWith('page:') ? ([...ls.options].some(o => o.value === cur0) ? cur0 : '') : cur0 ? 'url' : '';
+    const url = h('input', { type: 'url', placeholder: 'https://…', value: cur0.startsWith('page:') ? '' : cur0, 'aria-label': 'Web address' });
+    url.hidden = ls.value !== 'url';
+    ls.onchange = () => {
+      if (ls.value === 'url') { url.hidden = false; url.focus(); return; }
+      url.hidden = true; change(() => { if (ls.value) it.link = ls.value; else delete it.link; }, true);
+    };
+    url.onchange = () => {
+      let v = url.value.trim(); if (v && !/^[a-z]+:/i.test(v)) v = 'https://' + v;
+      if (v && !/^(https?:|mailto:)/i.test(v)) { toast('Only web (http/https) and email links are allowed.'); return; }
+      change(() => { if (v) it.link = v; else delete it.link; }, true);
+    };
+    box.append(sec('Link', row(ls), row(url), (it.link || autoLink(it)) ? row(btn('Open link', () => followLink(it))) : null,
+      h('p', { class: 'small muted', text: 'Ctrl+click a linked item to open it, or click it with the Pan tool or while presenting.' })));
+  }
   if (one && one.rec && (book.audio || []).some(a => a.id === one.rec)) {
     box.append(sec('Audio', row(btn('▶ Play from when this was written', () => playFromItem(one), 'primary'))));
   }
@@ -1980,8 +2051,9 @@ function buildPages() {
   const list = $('plist'); list.innerHTML = '';
   pages.forEach((pg, i) => {
     const c = document.createElement('canvas'); paintThumb(c, pg);
-    const el = h('div', { class: 'thumb' + (i === cur ? ' on' : ''), draggable: 'true', tabindex: '0', role: 'button', 'aria-label': 'Page ' + (i + 1) + (i === cur ? ' (current)' : '') }, c, h('span', { text: (i + 1) + (pg.inf ? ' ∞' : '') }));
+    const el = h('div', { class: 'thumb' + (i === cur ? ' on' : ''), draggable: 'true', tabindex: '0', role: 'button', title: 'Double-click to name this page', 'aria-label': 'Page ' + (i + 1) + (pg.title ? ', ' + pg.title : '') + (i === cur ? ' (current)' : '') }, c, h('span', { text: (pg.mark ? '★ ' : '') + (i + 1) + (pg.inf ? ' ∞' : '') + (pg.title ? ' · ' + pg.title.slice(0, 18) : '') }));
     el.onclick = () => goto(i);
+    el.ondblclick = () => { if (viewOnly) return; const t = prompt('Name for page ' + (i + 1) + ' (leave empty for none)', pg.title || ''); if (t === null) return; pg.title = t.trim(); buildPages(); dirty(); };
     el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goto(i); } };
     el.ondragstart = e => { e.dataTransfer.setData('text/x-page', String(i)); e.dataTransfer.effectAllowed = 'move'; };
     el.ondragover = e => { if ([...e.dataTransfer.types].includes('text/x-page')) { e.preventDefault(); el.classList.add('over'); } };
@@ -2024,6 +2096,21 @@ function ui() {
   $('plabel').textContent = (cur + 1) + ' / ' + pages.length; $('pnlabel').textContent = (cur + 1) + ' / ' + pages.length;
   $('prev').disabled = cur === 0; $('next').disabled = cur === pages.length - 1;
   $('undo').disabled = !P().undo.length && !ed; $('redo').disabled = !P().redo.length;
+  $('pmark').setAttribute('aria-pressed', !!P().mark);
+  const marks = pages.map((p, i) => [p, i]).filter(([p]) => p.mark), sig = marks.map(([p, i]) => i + ':' + p.title).join('|') + '#' + cur;
+  const bs = $('bmsel');
+  if (bs.dataset.sig !== sig) {
+    bs.dataset.sig = sig; bs.hidden = !marks.length; bs.innerHTML = '';
+    bs.append(h('option', { value: '', text: '★ Bookmarks' }));
+    marks.forEach(([p, i]) => bs.append(h('option', { value: i, text: (i + 1) + '. ' + (p.title || 'Page ' + (i + 1)) })));
+    bs.value = '';
+  }
+}
+function toggleBookmark() {
+  const pg = P();
+  if (pg.mark) { pg.mark = false; toast('Bookmark removed'); }
+  else { const t = prompt('Name this bookmark', pg.title || 'Page ' + (cur + 1)); if (t === null) return; pg.title = t.trim(); pg.mark = true; toast('Page bookmarked. Jump to it from ★ Bookmarks at the top.'); }
+  buildPages(); ui(); dirty();
 }
 
 /* ================= page settings ================= */
@@ -2170,7 +2257,7 @@ function openTemplates() {
   $('dTpl').showModal();
 }
 function addTemplatePage(k) {
-  const pg = buildTemplate(k), replace = !P().items.length;
+  const pg = buildTemplate(k), replace = !P().items.length; pg.title = TEMPLATES[k][0];
   if (replace) pages[cur] = pg; else pages.splice(cur + 1, 0, pg);
   goto(replace ? cur : cur + 1); buildPages(); dirty(); toast(TEMPLATES[k][0] + ' added. Double-click text or table cells to type.');
 }
@@ -2203,17 +2290,21 @@ async function runSearch() {
   let books = [];
   const liveBook = Object.assign({}, book, { name: $('bookname').value, pages });
   if ($('sall').checked) { try { books = (await DB.all()).filter(b => b.id !== book.id); } catch (_) { /* none */ } }
+  const lockedN = books.filter(b => b.lock).length; books = books.filter(b => !b.lock);
   books.unshift(liveBook);
   const res = [];
   for (const b of books) {
     const meta = [b.name, b.folder, (b.tags || []).join(' ')].join(' ').toLowerCase();
     if (words.every(w => meta.includes(w))) res.push({ b, page: 0, idx: -2, text: (b.name || 'Untitled') + (b.folder ? ' — folder: ' + b.folder : '') + ((b.tags || []).length ? ' — tags: ' + b.tags.join(', ') : '') });
-    (b.pages || []).forEach((pg, pi) => pageTexts(pg).forEach(e => { const low = e.t.toLowerCase(); if (words.every(w => low.includes(w))) res.push({ b, page: pi, idx: e.i, text: e.t }); }));
+    (b.pages || []).forEach((pg, pi) => {
+      pageTexts(pg).forEach(e => { const low = e.t.toLowerCase(); if (words.every(w => low.includes(w))) res.push({ b, page: pi, idx: e.i, text: e.t }); });
+      if (pg.htext && words.every(w => pg.htext.toLowerCase().includes(w))) res.push({ b, page: pi, idx: -3, text: pg.htext });
+    });
     if (res.length > 300) break;
   }
-  $('scount').textContent = res.length ? res.length + ' result' + (res.length === 1 ? '' : 's') : 'No results';
+  $('scount').textContent = (res.length ? res.length + ' result' + (res.length === 1 ? '' : 's') : 'No results') + (lockedN ? ' · ' + lockedN + ' locked notebook' + (lockedN > 1 ? 's' : '') + ' not searched' : '');
   res.slice(0, 200).forEach(r => {
-    const where = h('span', { class: 'where', text: (r.b.name || 'Untitled') + (r.idx === -2 ? ' · notebook' : ' › page ' + (r.page + 1) + (r.idx === -1 ? ' (PDF text)' : '')) });
+    const where = h('span', { class: 'where', text: (r.b.name || 'Untitled') + (r.idx === -2 ? ' · notebook' : ' › page ' + (r.page + 1) + (r.idx === -1 ? ' (PDF text)' : r.idx === -3 ? ' (handwriting)' : '')) });
     const b = h('button', { type: 'button' }, where); markText(b, r.text, words);
     b.onclick = () => openResult(r);
     ul.append(h('li', null, b));
@@ -2221,7 +2312,7 @@ async function runSearch() {
 }
 async function openResult(r) {
   $('dSearch').close();
-  if (r.b.id !== book.id) { await saveNow(); const fresh = await DB.get(r.b.id).catch(() => null); loadBook(fresh || r.b); }
+  if (r.b.id !== book.id) { await saveNow(); const fresh = await DB.get(r.b.id).catch(() => null); if (!await openRecord(fresh || r.b)) return; }
   goto(r.page);
   if (r.idx >= 0) { const it = P().items[r.idx]; if (it) { setTool('select'); sel = [it]; buildProps(); const c = center(it); scrollToWorld(c[0], c[1]); redraw(); } }
 }
@@ -2244,25 +2335,34 @@ async function listBooks() {
   const shown = all.filter(b => (f === '' || (f === '\u0000' ? !b.folder : b.folder === f)) && (!q || [b.name, b.folder, (b.tags || []).join(' ')].join(' ').toLowerCase().includes(q)));
   if (!shown.length) ul.append(h('li', null, h('span', { class: 'muted', text: 'No notebooks match.' })));
   shown.forEach(b => {
-    const isCur = book && b.id === book.id, n = (b.pages || []).length;
+    const isCur = book && b.id === book.id, locked = isCur ? !!keys[b.id] : !!b.lock, n = (b.pages || []).length;
     const target = () => isCur ? book : b;
-    const save = async () => { if (isCur) await saveNow(); else await DB.put(b); listBooks(); };
+    const save = async () => { if (isCur) { unsaved = true; await saveNow(); } else { b.updated = Date.now(); await DB.put(b); ghSoon(); } listBooks(); };
     ul.append(h('li', { class: isCur ? 'cur' : '' },
-      h('div', { class: 'bn' }, h('b', { text: b.name || 'Untitled' }),
-        h('span', { class: 'small muted', text: n + ' page' + (n === 1 ? '' : 's') + ' · edited ' + new Date(b.updated).toLocaleString() }),
+      h('div', { class: 'bn' }, h('b', { text: (locked ? '🔒 ' : '') + (b.name || 'Untitled') }),
+        h('span', { class: 'small muted', text: (b.lock && !isCur ? 'Password protected' : n + ' page' + (n === 1 ? '' : 's')) + ' · edited ' + new Date(b.updated).toLocaleString() }),
         h('div', null, b.folder ? h('span', { class: 'chip f', text: '📁 ' + b.folder }) : null, (b.tags || []).map(t => h('span', { class: 'chip', text: '#' + t })))),
       h('div', { class: 'acts' },
-        isCur ? h('span', { class: 'small muted', text: 'Open now' }) : btn('Open', async () => { await saveNow(); const fresh = await DB.get(b.id); loadBook(fresh || b); $('dBooks').close(); }, 'primary'),
+        isCur ? h('span', { class: 'small muted', text: 'Open now' }) : btn('Open', async () => { await saveNow(); const fresh = await DB.get(b.id); if (await openRecord(fresh || b)) $('dBooks').close(); else listBooks(); }, 'primary'),
         btn('Rename', async () => { const nm = prompt('New name', b.name); if (!nm || !nm.trim()) return; if (isCur) $('bookname').value = nm.trim(); else b.name = nm.trim(); await save(); }),
         btn('Folder', async () => { const nm = prompt('Folder name (leave empty for no folder)', b.folder || ''); if (nm === null) return; target().folder = nm.trim(); await save(); }),
         btn('Tags', async () => { const nm = prompt('Tags, separated by commas', (b.tags || []).join(', ')); if (nm === null) return; target().tags = [...new Set(nm.split(',').map(s => s.trim().replace(/^#/, '')).filter(Boolean))]; await save(); }),
+        isCur && !locked ? btn('Set password', setPassword, '', 'Encrypt this notebook with a password') : null,
+        isCur && locked ? btn('Change password', setPassword) : null,
+        isCur && locked ? btn('Remove password', removePassword) : null,
+        isCur && locked ? btn('Lock now', lockNow, '', 'Close this notebook; its password is needed to open it again') : null,
         btn('Delete', async () => {
-          if (!confirm('Delete “' + (b.name || 'Untitled') + '” forever? This cannot be undone.')) return;
+          if (!confirm('Delete “' + (b.name || 'Untitled') + '” forever? This cannot be undone.' + (GH.token ? ' It will also be removed from your GitHub at the next sync.' : ''))) return;
           await DB.del(b.id).catch(() => { });
-          if (isCur) { const rest = (await DB.all().catch(() => [])).sort((a, c) => c.updated - a.updated); book = null; loadBook(rest[0] || newBook('My notes')); await saveNow(); }
+          if (GH.token) { const d = new Set(JSON.parse(lsGet('np-gh-deleted') || '[]')); d.add(b.id); lsSet('np-gh-deleted', JSON.stringify([...d])); ghSoon(); }
+          if (isCur) { delete keys[b.id]; book = null; await openNewest(); }
           listBooks();
         }, 'danger'))));
   });
+}
+async function openNewest(exceptId) {
+  const rest = (await DB.all().catch(() => [])).filter(r => !r.lock && r.id !== exceptId).sort((a, c) => c.updated - a.updated);
+  loadBook(rest[0] || newBook('My notes')); await saveNow();
 }
 $('bq').addEventListener('input', listBooks);
 $('bfold').addEventListener('change', listBooks);
@@ -2415,17 +2515,27 @@ async function printAll() {
 window.addEventListener('afterprint', () => { $('print').innerHTML = ''; });
 async function saveBookFile() {
   finishEdit(); await saveNow();
-  const audio = await Promise.all(audioList().map(async a => ({ id: a.id, name: a.name, mime: a.mime, dur: a.dur, data: await blobToDataURL(a.blob) })));
-  const data = { app: 'notepad-studio', version: 2, name: book.name, folder: book.folder, tags: book.tags, created: book.created, pages: pages.map(serPage), audio };
+  let data;
+  if (keys[book.id]) { const rec = await sealBook(book, keys[book.id]); data = { app: 'notepad-studio', version: 3, name: book.name, folder: book.folder, tags: book.tags, created: book.created, lock: rec.lock }; }
+  else {
+    const audio = await audioToData(audioList());
+    data = { app: 'notepad-studio', version: 3, name: book.name, folder: book.folder, tags: book.tags, created: book.created, pages: pages.map(serPage), audio };
+  }
   download(new Blob([JSON.stringify(data)], { type: 'application/json' }), safeName(book.name) + '.notepad.json');
   toast('Notebook file saved. Open it later with “Open notebook file”.');
 }
 async function openBookFile(f) {
   try {
     const data = JSON.parse(await f.text());
+    if (data && data.lock && data.lock.data) {
+      await saveNow();
+      const rec = { id: uid(), name: (data.name || 'Notebook').slice(0, 80), folder: data.folder || '', tags: data.tags || [], created: Date.now(), updated: Date.now(), pages: [], audio: [], lock: data.lock };
+      if (await openRecord(rec)) { await saveNow(); toast('Opened “' + rec.name + '”'); }
+      return;
+    }
     if (!data || !Array.isArray(data.pages)) throw new Error('bad');
     const audio = [];
-    for (const a of (data.audio || [])) { try { audio.push({ id: a.id, name: a.name, mime: a.mime, dur: a.dur, blob: await (await fetch(a.data)).blob() }); } catch (_) { /* skip */ } }
+    audio.push(...await audioFromData(data.audio || []));
     const b = { id: uid(), name: (data.name || f.name.replace(/\.notepad\.json$|\.json$/i, '')).slice(0, 80), folder: data.folder || '', tags: Array.isArray(data.tags) ? data.tags : [], created: Date.now(), updated: Date.now(), audio, pages: data.pages.filter(p => p && p.w > 0 && p.h > 0 && Array.isArray(p.items)) };
     if (!b.pages.length) throw new Error('bad');
     await saveNow(); loadBook(b); await saveNow(); toast('Opened “' + b.name + '”');
@@ -2480,6 +2590,566 @@ async function importImagePages(files) {
   pages.splice(cur + 1, 0, ...fresh); goto(cur + 1); buildPages(); dirty(); toast(fresh.length + ' page' + (fresh.length > 1 ? 's' : '') + ' added');
 }
 
+/* ================= pen presets ================= */
+const DEF_PRESETS = [{ tool: 'pen', color: '#111827', size: 2, alpha: 100 }, { tool: 'pen', color: '#1d4ed8', size: 3, alpha: 100 }, { tool: 'pen', color: '#dc2626', size: 3, alpha: 100 },
+  { tool: 'brush', color: '#15803d', size: 5, alpha: 100 }, { tool: 'hl', color: '#facc15', size: 20, alpha: 100 }, { tool: 'hl', color: '#22c55e', size: 20, alpha: 100 }];
+let presets = null;
+try { presets = JSON.parse(lsGet('np-presets')); } catch (_) { presets = null; }
+if (!Array.isArray(presets)) presets = DEF_PRESETS.map(p => Object.assign({}, p));
+const TNAME = { pen: 'Pen', brush: 'Fountain pen', hl: 'Highlighter', shape: 'Shapes' };
+function markSwatches() { [...$('colors').children].forEach(x => { const ink = INK.find(i => i[1] === x.title); x.setAttribute('aria-pressed', !!ink && ink[0] === st.color); }); }
+function buildPresets() {
+  const box = $('presets'); box.innerHTML = '';
+  presets.forEach((p, i) => {
+    const r = clamp(p.size / (p.tool === 'hl' ? 3 : 1), 2, 9);
+    const svg = p.tool === 'hl' ? '<svg width="20" height="20" viewBox="0 0 20 20"><rect x="2" y="7" width="16" height="6" rx="2" fill="' + p.color + '" opacity=".65"/></svg>'
+      : '<svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="' + r + '" fill="' + p.color + '" stroke="#0003"/>' + (p.tool === 'brush' ? '<path d="M14 15l3 3" stroke="#555" stroke-width="1.5"/>' : '') + '</svg>';
+    const b = h('button', { class: 'pre', type: 'button', title: TNAME[p.tool] + ' · size ' + p.size + ' (right-click to remove)', 'aria-label': TNAME[p.tool] + ' preset, size ' + p.size, html: svg });
+    b.onclick = () => usePreset(p);
+    b.oncontextmenu = e => { e.preventDefault(); if (confirm('Remove this pen preset?')) { presets.splice(i, 1); savePresets(); } };
+    box.append(b);
+  });
+  box.append(h('button', { class: 'pre add', type: 'button', title: 'Save the current pen as a preset', 'aria-label': 'Save current pen as a preset', text: '+', onclick: addPreset }));
+}
+function savePresets() { lsSet('np-presets', JSON.stringify(presets)); buildPresets(); }
+function usePreset(p) { st.color = p.color; $('ccolor').value = p.color; st.alpha = p.alpha || 100; $('alpha').value = st.alpha; sizes[SIZEKEY[p.tool]] = p.size; markSwatches(); setTool(p.tool); }
+function addPreset() {
+  const t = SIZEKEY[tool] && tool !== 'erase' ? tool : 'pen';
+  presets.push({ tool: t, color: st.color, size: sizes[SIZEKEY[t]], alpha: st.alpha }); if (presets.length > 12) presets.shift();
+  savePresets(); toast('Saved as a preset. Right-click a preset to remove it.');
+}
+
+/* ================= links ================= */
+function autoLink(it) { if (it.k !== 'text') return null; const m = String(it.text || '').trim().match(/^(https?:\/\/\S+)$/i); return m ? m[1] : null; }
+function linkHit(p) { const items = P().items; for (let i = items.length - 1; i >= 0; i--) { const it = items[i]; if ((it.link || autoLink(it)) && hitItem(it, p, 5 / zoom)) return it; } return null; }
+function followLink(it) {
+  const l = it.link || autoLink(it); if (!l) return false;
+  if (l.startsWith('page:')) { const i = pages.findIndex(p => p.id === l.slice(5)); if (i >= 0) goto(i); else toast('That page no longer exists.'); return true; }
+  if (/^(https?:|mailto:)/i.test(l)) { window.open(l, '_blank', 'noopener'); return true; }
+  return false;
+}
+
+/* ================= password-protected notebooks (AES-GCM, key from PBKDF2) ================= */
+const keys = {};
+function b64e(buf) { let s = ''; const a = new Uint8Array(buf); for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); }
+function b64d(s) { const bin = atob(s), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; }
+async function deriveKey(pw, salt) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 250000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+const audioData = new Map();
+async function audioToData(list) { return Promise.all(list.map(async a => { let d = audioData.get(a.id); if (!d) { d = await blobToDataURL(a.blob); audioData.set(a.id, d); } return { id: a.id, name: a.name, mime: a.mime, dur: a.dur, data: d }; })); }
+async function audioFromData(list) { const out = []; for (const a of list) { try { out.push({ id: a.id, name: a.name, mime: a.mime, dur: a.dur, blob: await (await fetch(a.data)).blob() }); audioData.set(a.id, a.data); } catch (_) { /* skip */ } } return out; }
+async function sealBook(b, k) {
+  const payload = JSON.stringify({ pages: b.pages, audio: await audioToData(b.audio || []) });
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k.key, new TextEncoder().encode(payload));
+  return { id: b.id, name: b.name, folder: b.folder, tags: b.tags, created: b.created, updated: b.updated, gh: b.gh, pages: [], audio: [], lock: { v: 1, salt: b64e(k.salt), iv: b64e(iv), data: b64e(ct) } };
+}
+async function unsealWith(rec, k) {
+  let pt;
+  try { pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(rec.lock.iv) }, k.key, b64d(rec.lock.data)); } catch (_) { throw new Error('Wrong password'); }
+  const p = JSON.parse(new TextDecoder().decode(pt)), audio = await audioFromData(p.audio || []);
+  keys[rec.id] = k;
+  const out = Object.assign({}, rec, { pages: p.pages, audio }); delete out.lock; return out;
+}
+async function unsealBook(rec, pw) { const salt = b64d(rec.lock.salt); return unsealWith(rec, { key: await deriveKey(pw, salt), salt }); }
+function askPassword(o) {
+  return new Promise(res => {
+    const d = $('dPass');
+    $('pwT').textContent = o.title; $('pwM').textContent = o.msg || ''; $('pw1').value = ''; $('pw2').value = '';
+    $('pw2').hidden = !o.confirm; $('pwE').textContent = o.err || ''; $('pwOk').textContent = o.ok || 'OK';
+    $('pw1').autocomplete = o.confirm ? 'new-password' : 'current-password';
+    const done = () => { d.removeEventListener('close', done); res(d.returnValue === 'ok' ? $('pw1').value : null); $('pw1').value = ''; $('pw2').value = ''; };
+    d.addEventListener('close', done); d.returnValue = ''; d.showModal(); $('pw1').focus();
+  });
+}
+async function openRecord(rec) {
+  if (!rec.lock) { loadBook(rec); return true; }
+  let err = '';
+  for (;;) {
+    const pw = await askPassword({ title: '🔒 “' + (rec.name || 'Notebook') + '” is locked', msg: 'Enter its password to open it.', err, ok: 'Unlock' });
+    if (pw == null) return false;
+    try { toast('Unlocking…'); loadBook(await unsealBook(rec, pw)); $('toast').hidden = true; return true; }
+    catch (_) { err = 'Wrong password. Try again.'; }
+  }
+}
+async function setPassword() {
+  const had = !!keys[book.id];
+  const pw = await askPassword({ title: had ? 'Change password' : 'Protect this notebook with a password', confirm: true, ok: had ? 'Change password' : 'Lock notebook',
+    msg: 'Pages, pictures and recordings are encrypted in this browser, in downloaded notebook files and in your GitHub copy. If you forget the password the notebook cannot be recovered, and nobody can reset it.' });
+  if (!pw) return;
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  keys[book.id] = { key: await deriveKey(pw, salt), salt }; unsaved = true; await saveNow();
+  toast('🔒 Notebook protected. You will need the password to open it again.'); if ($('dBooks').open) listBooks();
+}
+async function removePassword() {
+  if (!confirm('Remove the password? The notebook will be stored without encryption.')) return;
+  delete keys[book.id]; unsaved = true; await saveNow(); toast('Password removed'); if ($('dBooks').open) listBooks();
+}
+async function lockNow() {
+  const id = book.id; await saveNow(); delete keys[id]; await openNewest(id);
+  toast('Locked. Open it again from Notebooks with its password.'); if ($('dBooks').open) listBooks();
+}
+
+/* ================= handwriting to text ================= */
+let ocrWorker = null, ocrCtx = null;
+async function getOcr() {
+  if (ocrWorker) return ocrWorker;
+  toast('Loading the handwriting reader. The first time takes a moment (about 10 MB)…', null, null, 60000);
+  await loadScript(CDN.tesseract);
+  ocrWorker = await window.Tesseract.createWorker('eng');
+  return ocrWorker;
+}
+function inkCanvas(list) {
+  const b = groupBox(list), pad = 16, w = b.x1 - b.x0 + pad * 2, hh = b.y1 - b.y0 + pad * 2, s = Math.min(2.5, 2400 / Math.max(w, 1), 2400 / Math.max(hh, 1));
+  const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * s)); c.height = Math.max(1, Math.round(hh * s));
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  g.setTransform(s, 0, 0, s, (pad - b.x0) * s, (pad - b.y0) * s);
+  list.forEach(it => drawItem(g, Object.assign({}, it, { color: '#000', alpha: 100 })));
+  return c;
+}
+async function recognizeInk(list) {
+  const strokes = list.filter(i => i.k === 'stroke' && !i.erase && !i.hl);
+  if (!strokes.length) throw new Error('Select some handwriting first.');
+  if ('createHandwritingRecognizer' in navigator && window.HandwritingStroke) {
+    try { // built-in recognizer (some Chromebooks and Android): the best quality
+      const r = await navigator.createHandwritingRecognizer({ languages: ['en'] }), d = r.startDrawing({ recognitionType: 'text' }); let t = 0;
+      strokes.forEach(it => { const s = new window.HandwritingStroke(), c = center(it); spts(it).forEach(q => { const w = it.rot ? rotPt(q, c, it.rot) : q; s.addPoint({ x: w[0], y: w[1], t: t += 8 }); }); d.addStroke(s); });
+      const pr = await d.getPrediction(); if (r.finish) r.finish();
+      if (pr && pr[0] && pr[0].text) return pr[0].text;
+    } catch (_) { /* fall back to OCR */ }
+  }
+  const w = await getOcr(), res = await w.recognize(inkCanvas(strokes));
+  return ((res && res.data && res.data.text) || '').trim();
+}
+async function convertInk() {
+  const list = sel.slice();
+  try {
+    toast('Reading handwriting…', null, null, 60000);
+    const text = await recognizeInk(list); $('toast').hidden = true;
+    if (!text) { toast('No words could be read. Try writing a little larger and neater.'); return; }
+    ocrCtx = { list }; $('ocrT').value = text; $('dOcr').returnValue = ''; $('dOcr').showModal(); $('ocrT').focus();
+  } catch (e) { toast(e.message || 'Could not read the handwriting.'); }
+}
+$('dOcr').addEventListener('close', () => {
+  const o = ocrCtx, v = $('dOcr').returnValue; ocrCtx = null;
+  if (!o || (v !== 'add' && v !== 'replace')) return;
+  const text = $('ocrT').value.trim(); if (!text) return;
+  const strokes = o.list.filter(i => i.k === 'stroke'), b = groupBox(strokes), lines = text.split('\n').length;
+  const it = { k: 'text', text, font: st.tfont, size: clamp(Math.round((b.y1 - b.y0) / lines / 1.45), 14, 48), color: (strokes[0] && strokes[0].color) || st.color, bold: false, italic: false, align: 'left', bg: 'none', rot: 0, x: b.x0, y: v === 'replace' ? b.y0 : b.y1 + 8, w: 400 };
+  fitTextWidth(it, Math.max(b.x1 - b.x0 + 60, 220));
+  commit(); if (v === 'replace') P().items = P().items.filter(i => !strokes.includes(i));
+  P().items.push(it); setTool('select'); sel = [it]; buildProps(); endFast(); redraw();
+});
+async function indexHandwriting() {
+  finishEdit(); const b = $('sidx'); b.disabled = true; let n = 0;
+  try {
+    for (let i = 0; i < pages.length; i++) {
+      const pg = pages[i], strokes = pg.items.filter(it => it.k === 'stroke' && !it.erase && !it.hl);
+      if (!strokes.length) { delete pg.htext; continue; }
+      $('sidxMsg').textContent = 'Reading handwriting on page ' + (i + 1) + ' of ' + pages.length + '…';
+      const w = await getOcr(); $('toast').hidden = true;
+      const res = await w.recognize(inkCanvas(strokes));
+      pg.htext = ((res && res.data && res.data.text) || '').replace(/\s+/g, ' ').trim(); n++;
+    }
+    unsaved = true; dirty();
+    $('sidxMsg').textContent = n ? 'Done: handwriting on ' + n + ' page' + (n === 1 ? '' : 's') + ' can now be searched. Run this again after writing more.' : 'This notebook has no handwriting yet.';
+    runSearch();
+  } catch (e) { $('sidxMsg').textContent = 'Could not read handwriting: ' + (e.message || e); }
+  b.disabled = false;
+}
+
+/* ================= GitHub storage (each person's own private repository) ================= */
+const GH = { token: lsGet('np-gh-token') || '', repo: lsGet('np-gh-repo') || '', branch: '', busy: false, again: false, timer: 0, last: +(lsGet('np-gh-last') || 0) };
+const EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/svg+xml': 'svg', 'image/gif': 'gif', 'image/webp': 'webp', 'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/ogg': 'ogg', 'audio/wav': 'wav', 'audio/mpeg': 'mp3' };
+const MIME = Object.fromEntries(Object.entries(EXT).map(([k, v]) => [v, k]));
+async function gh(path, opts) {
+  opts = opts || {};
+  const headers = { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + GH.token, 'X-GitHub-Api-Version': '2022-11-28' };
+  if (opts.body) headers['Content-Type'] = 'application/json';
+  const r = await fetch('https://api.github.com' + path, { method: opts.method || 'GET', headers, body: opts.body ? JSON.stringify(opts.body) : undefined, cache: 'no-store' });
+  if (r.status === 204) return null;
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.message || ('GitHub error ' + r.status)); e.status = r.status; throw e; }
+  return j;
+}
+async function sha1(s) { const d = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(s)); return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join(''); }
+async function dataToB64(d) { const m = d.match(/^data:[^,]*?(;base64)?,/); if (m && m[1]) return d.slice(m[0].length); return b64e(await (await fetch(d)).arrayBuffer()); }
+function ghMsg(t) { $('ghMsg').textContent = t || ''; }
+function ghStatus(s, msg) {
+  const b = $('cloudBtn'); b.classList.remove('ok', 'err', 'busy'); if (s) b.classList.add(s);
+  $('cloudLbl').textContent = !GH.token ? 'Cloud' : s === 'busy' ? 'Syncing…' : s === 'err' ? 'Sync problem' : 'Synced';
+  b.title = msg || (GH.token ? 'Saved to GitHub: ' + GH.repo : 'Save notes to your own GitHub so you can open them on any device');
+  if ($('dCloud').open) { ghUI(); if (msg) ghMsg(msg); }
+}
+function ghUI() {
+  const on = !!(GH.token && GH.repo);
+  $('ghOff').hidden = on; $('ghOn').hidden = !on; $('ghConnect').hidden = on;
+  if (on) {
+    $('ghWhere').textContent = GH.repo; $('ghOpenRepo').href = 'https://github.com/' + GH.repo;
+    $('ghLast').textContent = GH.last ? 'Last synced ' + new Date(GH.last).toLocaleString() : 'Not synced yet.';
+  } else $('ghRepo').value = GH.repo;
+}
+function ghSoon() { if (!GH.token || !GH.repo || viewOnly) return; clearTimeout(GH.timer); GH.timer = setTimeout(() => ghSync(), 12000); }
+async function ghConnect() {
+  const token = $('ghTok').value.trim(), repo = $('ghRepo').value.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/, '').replace(/\/+$/, '');
+  if (!token || !/^[\w.-]+\/[\w.-]+$/.test(repo)) { ghMsg('Enter your token and the repository as owner/name, for example your-name/my-notes.'); return; }
+  GH.token = token; GH.repo = repo; GH.branch = ''; ghMsg('Checking…');
+  try {
+    const r = await gh('/repos/' + repo);
+    if (!r.private && !confirm('This repository is PUBLIC, so anyone could read your notes. Connect anyway?')) { GH.token = ''; ghMsg('Cancelled. Use a private repository.'); return; }
+    if (r.permissions && !r.permissions.push) throw new Error('This token can read but not write. Give it “Contents: Read and write”.');
+    GH.branch = r.default_branch || 'main';
+    lsSet('np-gh-token', $('ghRemember').checked ? token : ''); lsSet('np-gh-repo', repo); $('ghTok').value = '';
+    ghUI(); ghMsg('Connected. Syncing your notebooks…'); await ghSync(true);
+  } catch (e) {
+    GH.token = ''; ghUI();
+    ghMsg(e.status === 404 ? 'Repository not found, or the token has no access to it. Check the name and that the token includes this repository.' : e.status === 401 ? 'GitHub did not accept that token.' : e.message);
+  }
+}
+function ghDisconnect() {
+  if (!confirm('Disconnect from GitHub on this device? Your notebooks stay in this browser and on GitHub.')) return;
+  GH.token = ''; lsSet('np-gh-token', ''); clearTimeout(GH.timer); ghUI(); ghStatus(''); ghMsg('Disconnected.');
+}
+async function ghHead(retry) {
+  try {
+    const ref = await gh('/repos/' + GH.repo + '/git/ref/heads/' + GH.branch), c = await gh('/repos/' + GH.repo + '/git/commits/' + ref.object.sha);
+    return { commit: ref.object.sha, tree: c.tree.sha };
+  } catch (e) {
+    if (!retry && (e.status === 409 || e.status === 404)) { // brand-new empty repository: give it a first commit
+      await gh('/repos/' + GH.repo + '/contents/README.md', { method: 'PUT', body: { message: 'Set up NotePad Studio notes', content: btoa('# My NotePad Studio notes\n\nThis private repository holds notebooks saved by NotePad Studio. Edit them in the app.\n'), branch: GH.branch } });
+      return ghHead(true);
+    }
+    throw e;
+  }
+}
+async function ghPack(rec) {
+  if (rec.lock) { const o = Object.assign({}, rec); delete o.gh; return { json: JSON.stringify(o), assets: [] }; }
+  const assets = [], seen = new Set(), pagesOut = [];
+  for (const pg of rec.pages || []) {
+    const items = [];
+    for (const it of pg.items || []) {
+      if (it.k === 'image' && typeof it.src === 'string' && it.src.startsWith('data:')) {
+        const src = it.src, mime = (src.match(/^data:([^;,]+)/) || [])[1] || '', name = (await sha1(src)) + '.' + (EXT[mime] || 'bin');
+        if (!seen.has(name)) { seen.add(name); assets.push({ path: 'assets/' + name, b64: () => dataToB64(src) }); }
+        items.push(Object.assign({}, it, { src: 'gh:' + name }));
+      } else items.push(it);
+    }
+    pagesOut.push(Object.assign({}, pg, { items }));
+  }
+  const audio = [];
+  for (const a of rec.audio || []) {
+    if (!a.blob) continue;
+    const name = a.id + '.' + (EXT[(a.mime || '').split(';')[0]] || 'webm');
+    assets.push({ path: 'audio/' + name, b64: async () => b64e(await a.blob.arrayBuffer()) });
+    audio.push({ id: a.id, name: a.name, mime: a.mime, dur: a.dur, file: name });
+  }
+  return { json: JSON.stringify({ app: 'notepad-studio', version: 3, id: rec.id, name: rec.name, folder: rec.folder || '', tags: rec.tags || [], created: rec.created, updated: rec.updated, pages: pagesOut, audio }), assets };
+}
+async function ghUnpack(doc, getAsset) {
+  if (doc.lock) return Object.assign({}, doc);
+  const pagesIn = [];
+  for (const pg of doc.pages || []) {
+    const items = [];
+    for (const it of pg.items || []) {
+      if (it.k === 'image' && typeof it.src === 'string' && it.src.startsWith('gh:')) {
+        const name = it.src.slice(3);
+        try { items.push(Object.assign({}, it, { src: 'data:' + (MIME[name.split('.').pop()] || 'application/octet-stream') + ';base64,' + await getAsset('assets/' + name) })); } catch (_) { /* missing picture */ }
+      } else items.push(it);
+    }
+    pagesIn.push(Object.assign({}, pg, { items }));
+  }
+  const audio = [];
+  for (const a of doc.audio || []) { try { audio.push({ id: a.id, name: a.name, mime: a.mime, dur: a.dur, blob: new Blob([b64d(await getAsset('audio/' + a.file))], { type: a.mime }) }); } catch (_) { /* skip */ } }
+  return { id: doc.id, name: doc.name, folder: doc.folder || '', tags: doc.tags || [], created: doc.created, updated: doc.updated, pages: pagesIn, audio };
+}
+async function ghSync(manual) {
+  if (!GH.token || !GH.repo || viewOnly || !DB.db) return;
+  if (GH.busy) { GH.again = true; return; }
+  GH.busy = true; ghStatus('busy');
+  let reload = null;
+  try {
+    if (!GH.branch) { const r = await gh('/repos/' + GH.repo); GH.branch = r.default_branch || 'main'; }
+    if (book) await saveNow();
+    const head = await ghHead();
+    const tree = await gh('/repos/' + GH.repo + '/git/trees/' + head.tree + '?recursive=1');
+    const files = new Map((tree.tree || []).filter(t => t.type === 'blob').map(t => [t.path, t.sha]));
+    const blobB64 = async sha => (await gh('/repos/' + GH.repo + '/git/blobs/' + sha)).content.replace(/\s/g, '');
+    const getAsset = async path => { const sha = files.get(path); if (!sha) throw new Error('missing ' + path); return blobB64(sha); };
+    const locals = new Map((await DB.all()).map(b => [b.id, b]));
+    const deleted = new Set(JSON.parse(lsGet('np-gh-deleted') || '[]'));
+    const changes = []; let pulled = 0;
+    for (const [path, sha] of files) {
+      const m = path.match(/^notebooks\/([\w-]+)\.json$/); if (!m) continue;
+      const id = m[1];
+      if (deleted.has(id)) { changes.push({ path, mode: '100644', type: 'blob', sha: null }); continue; }
+      const local = locals.get(id), base = local && local.gh && local.gh.sha;
+      if (local && base === sha) continue;
+      const doc = JSON.parse(new TextDecoder().decode(b64d(await blobB64(sha))));
+      const localChanged = local && (!local.gh || local.updated > local.gh.at);
+      if (local && localChanged) {
+        if (base || local.updated < (doc.updated || 0)) { // changed on two devices: keep the other version as a separate copy
+          const copy = await ghUnpack(doc, getAsset); copy.id = uid(); copy.name = (copy.name || 'Notebook') + ' (from another device)'; delete copy.gh; await DB.put(copy); pulled++;
+        }
+        continue;
+      }
+      const rec = await ghUnpack(doc, getAsset); rec.id = id; rec.gh = { sha, at: rec.updated }; await DB.put(rec); pulled++;
+      if (book && book.id === id) reload = rec;
+    }
+    const pushed = [];
+    for (const rec of await DB.all()) {
+      if (/^(live-|shared)/.test(rec.id)) continue;
+      if (!rec.gh && !rec.lock && (rec.pages || []).every(p => !(p.items || []).length)) continue; // untouched blank notebook
+      const path = 'notebooks/' + rec.id + '.json';
+      if (rec.gh && rec.updated <= rec.gh.at && files.has(path)) continue;
+      const pack = await ghPack(rec);
+      for (const a of pack.assets) {
+        if (files.has(a.path)) continue;
+        const bl = await gh('/repos/' + GH.repo + '/git/blobs', { method: 'POST', body: { content: await a.b64(), encoding: 'base64' } });
+        changes.push({ path: a.path, mode: '100644', type: 'blob', sha: bl.sha }); files.set(a.path, bl.sha);
+      }
+      const jb = await gh('/repos/' + GH.repo + '/git/blobs', { method: 'POST', body: { content: pack.json, encoding: 'utf-8' } });
+      changes.push({ path, mode: '100644', type: 'blob', sha: jb.sha }); pushed.push([rec, jb.sha]);
+    }
+    if (changes.length) {
+      const t = await gh('/repos/' + GH.repo + '/git/trees', { method: 'POST', body: { base_tree: head.tree, tree: changes } });
+      const c = await gh('/repos/' + GH.repo + '/git/commits', { method: 'POST', body: { message: 'NotePad Studio sync (' + pushed.length + ' notebook' + (pushed.length === 1 ? '' : 's') + ')', tree: t.sha, parents: [head.commit] } });
+      await gh('/repos/' + GH.repo + '/git/refs/heads/' + GH.branch, { method: 'PATCH', body: { sha: c.sha } });
+    }
+    for (const [rec, sha] of pushed) {
+      const info = { sha, at: rec.updated };
+      if (book && rec.id === book.id) { book.gh = info; await saveNow(); } else { rec.gh = info; await DB.put(rec); }
+    }
+    lsSet('np-gh-deleted', '[]'); GH.last = Date.now(); lsSet('np-gh-last', String(GH.last));
+    if (reload && book && reload.id === book.id && !ed && !drag) {
+      if (reload.lock) { const k = keys[reload.id]; if (k) { try { loadBook(await unsealWith(reload, k)); } catch (_) { /* keep current */ } } }
+      else loadBook(reload);
+      toast('Updated with changes from your other device');
+    } else if (pulled && book && !book.gh && pages.every(p => !p.items.length) && !ed) {
+      // a fresh, empty notebook on a new device: switch to the most recently edited synced one
+      const newest = (await DB.all()).filter(r => !r.lock && r.id !== book.id && r.gh).sort((a, c) => c.updated - a.updated)[0];
+      if (newest) { await DB.del(book.id).catch(() => { }); loadBook(newest); toast('Your notebooks from GitHub are here. Open others from Notebooks.'); }
+    }
+    const msg = (pushed.length || pulled) ? 'Synced: ' + pushed.length + ' sent, ' + pulled + ' received' : 'Everything is up to date';
+    ghStatus('ok', msg); if (manual) toast(msg);
+    if ($('dBooks').open) listBooks();
+  } catch (e) {
+    const msg = e.status === 401 ? 'GitHub no longer accepts your token. Reconnect in Cloud.' : e.status === 403 || e.status === 404 ? 'GitHub refused access. Check the token still has Contents: Read and write on ' + GH.repo + '.' : 'Sync problem: ' + (e.message || e);
+    ghStatus('err', msg); if (manual) toast(msg);
+  }
+  GH.busy = false;
+  if (GH.again) { GH.again = false; ghSoon(); }
+}
+
+/* ================= view-only share links ================= */
+async function deflate(str) { return new Uint8Array(await new Response(new Blob([str]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); }
+async function inflate(bytes) { return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text(); }
+const b64u = a => b64e(a).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64ud = s => b64d(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4));
+let viewOnly = false, shareZ = '';
+const appUrl = () => location.origin + location.pathname;
+async function openShare() {
+  finishEdit(); await saveNow();
+  $('shOut').hidden = true; $('shMsg').textContent = keys[book.id] ? '⚠ This notebook has a password. A share link contains it without the password.' : '';
+  $('shQuick').disabled = true; $('shQuickInfo').textContent = 'Checking size…';
+  $('shGist').disabled = !GH.token;
+  $('shGistInfo').textContent = GH.token ? 'Uploads a copy to a secret Gist on your GitHub (your token needs the Gists permission). Only people with the link can find it. Delete the Gist on github.com to stop sharing.' : 'Connect your GitHub in Cloud first.';
+  $('dShare').showModal();
+  try {
+    if (!window.CompressionStream) throw new Error('old browser');
+    shareZ = b64u(await deflate(JSON.stringify({ name: book.name, pages: pages.map(serPage) })));
+    if (shareZ.length > 60000) $('shQuickInfo').textContent = 'This notebook is too big for a quick link (pictures and PDFs make it large). Use the GitHub link below.';
+    else { $('shQuickInfo').textContent = 'The notes are packed into the link itself, so nothing is uploaded anywhere. Best for handwriting and text without many pictures.'; $('shQuick').disabled = false; }
+  } catch (_) { $('shQuickInfo').textContent = 'Quick links need a newer browser.'; }
+}
+function showLink(url) {
+  const o = $('shOut'); o.value = url; o.hidden = false; o.select();
+  (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => { $('shMsg').textContent = '✓ Link copied. Paste it anywhere to share.'; }).catch(() => { $('shMsg').textContent = 'Copy the link above.'; });
+}
+async function shareGist() {
+  $('shMsg').textContent = 'Uploading…';
+  try {
+    const g = await gh('/gists', { method: 'POST', body: { description: 'NotePad Studio shared notebook: ' + book.name, public: false, files: { 'notebook.notepad.json': { content: JSON.stringify({ app: 'notepad-studio', name: book.name, pages: pages.map(serPage) }) } } } });
+    showLink(appUrl() + '#gist=' + g.id);
+  } catch (e) {
+    $('shMsg').textContent = e.status === 403 || e.status === 404 ? 'Your token is missing the Gists permission. On GitHub, edit the token and set Account permissions → Gists to Read and write.' : 'Could not create the link: ' + e.message;
+  }
+}
+async function openShared() {
+  const hsh = location.hash; let m, data = null;
+  try {
+    if ((m = hsh.match(/^#nb=([\w-]+)/))) data = JSON.parse(await inflate(b64ud(m[1])));
+    else if ((m = hsh.match(/^#gist=([0-9a-f]+)/i))) {
+      toast('Loading shared notebook…', null, null, 30000);
+      const g = await (await fetch('https://api.github.com/gists/' + m[1])).json(), f = Object.values(g.files || {})[0];
+      if (!f) throw new Error('not found');
+      data = JSON.parse(f.truncated ? await (await fetch(f.raw_url)).text() : f.content);
+    } else return false;
+    if (!data || !Array.isArray(data.pages)) throw new Error('bad');
+    viewOnly = true; document.body.classList.add('viewonly'); $('vbar').hidden = false;
+    loadBook({ id: 'shared', name: data.name || 'Shared notebook', created: Date.now(), updated: Date.now(), folder: '', tags: [], audio: [], pages: data.pages });
+    setTool('hand'); $('toast').hidden = true; $('saved').textContent = 'View only';
+    return true;
+  } catch (_) { toast('That shared link could not be opened. It may be incomplete or deleted.'); history.replaceState(null, '', location.pathname); return false; }
+}
+async function saveSharedCopy() {
+  viewOnly = false; document.body.classList.remove('viewonly'); $('vbar').hidden = true;
+  book.id = uid(); book.name = (book.name || 'Shared notebook') + ' (copy)'; $('bookname').value = book.name;
+  history.replaceState(null, '', location.pathname); unsaved = true; await saveNow(); setTool('pen');
+  toast('Saved to your notebooks. You can edit your copy now.');
+}
+
+/* ================= live sessions (WebRTC through PeerJS) ================= */
+const LV = { peer: null, conns: [], host: false, hostId: '', name: lsGet('np-name') || '', color: '', cursors: new Map(), sent: new Map(), assets: new Map(), ids: new Map(), struct: '', t: 0, applying: false, loading: false, queue: [] };
+const withId = it => { if (!it.id) it.id = uid(); return it; };
+function lvId(src) { let id = LV.ids.get(src); if (!id) { id = uid(); LV.ids.set(src, id); } return id; }
+function itemSig(it) { return JSON.stringify(it, (k, v) => RUNTIME[k] ? undefined : k === 'src' && typeof v === 'string' ? lvId(v) : v); }
+const pageMeta = pg => ({ id: pg.id, w: pg.w, h: pg.h, paper: pg.paper, pcolor: pg.pcolor, inf: !!pg.inf, title: pg.title || '', mark: !!pg.mark });
+const structSig = () => JSON.stringify(pages.map(pageMeta));
+const fullPages = () => pages.map(pg => Object.assign(pageMeta(pg), { items: pg.items.filter(i => !i.live).map(withId) }));
+function baselineAll() { LV.struct = structSig(); pages.forEach(pg => LV.sent.set(pg.id, new Map(pg.items.filter(i => !i.live).map(i => [withId(i).id, itemSig(i)])))); }
+function packItems(items, conn, assets) {
+  return items.map(it => {
+    const o = serItem(it);
+    if (o.k === 'image' && typeof o.src === 'string' && o.src.startsWith('data:')) { const id = lvId(o.src); if (!conn._assets.has(id)) { conn._assets.add(id); assets[id] = o.src; } o.src = 'lv:' + id; }
+    return o;
+  });
+}
+function prepFor(conn, msg) {
+  const assets = {}, m = Object.assign({}, msg);
+  if (m.up) m.up = packItems(m.up, conn, assets);
+  if (m.pages) m.pages = m.pages.map(p => Object.assign({}, p, { items: packItems(p.items || [], conn, assets) }));
+  if (Object.keys(assets).length) m.assets = assets;
+  return m;
+}
+function unpackMsg(m) {
+  if (m.assets) for (const k in m.assets) LV.assets.set(k, m.assets[k]);
+  const fix = it => { if (typeof it.src === 'string' && it.src.startsWith('lv:')) it.src = LV.assets.get(it.src.slice(3)) || ''; return it; };
+  if (m.up) m.up.forEach(fix); if (m.pages) m.pages.forEach(p => (p.items || []).forEach(fix));
+  delete m.assets; return m;
+}
+function lvSend(msg) { LV.conns.forEach(c => { if (c.open) { try { c.send(prepFor(c, msg)); } catch (_) { /* dropped */ } } }); }
+function relay(msg, except) { LV.conns.forEach(c => { if (c !== except && c.open) { try { c.send(prepFor(c, msg)); } catch (_) { /* dropped */ } } }); }
+function lvChanged() { if (!LV.conns.length || LV.applying) return; clearTimeout(LV.t); LV.t = setTimeout(lvFlush, 120); }
+function lvFlush() {
+  LV.t = 0; if (!LV.conns.length || !P()) return;
+  const sig = structSig();
+  if (sig !== LV.struct) { lvSend({ t: 'pages', pages: fullPages() }); baselineAll(); return; }
+  const pg = P(), prev = LV.sent.get(pg.id) || new Map(), now = new Map(), up = [];
+  pg.items.forEach(it => { if (it.live) return; withId(it); const s = itemSig(it); now.set(it.id, s); if (prev.get(it.id) !== s) up.push(it); });
+  const del = [...prev.keys()].filter(id => !now.has(id)), orderChanged = [...prev.keys()].join() !== [...now.keys()].join();
+  LV.sent.set(pg.id, now);
+  if (up.length || del.length || orderChanged) lvSend({ t: 'ops', page: pg.id, up, del, order: orderChanged ? [...now.keys()] : null });
+}
+let lvPtrT = 0;
+function lvPtr(p) { const t = performance.now(); if (t - lvPtrT < 50 || !LV.peer) return; lvPtrT = t; lvSend({ t: 'ptr', page: P().id, x: r1(p[0]), y: r1(p[1]), name: LV.name, color: LV.color, from: LV.peer.id }); }
+function applyPages(list) {
+  const byId = new Map(pages.map(p => [p.id, p])), curId = P() ? P().id : null;
+  pages = list.map(m => {
+    let p = byId.get(m.id); if (!p) { p = newPage(); p.id = m.id; }
+    p.w = m.w; p.h = m.h; p.paper = m.paper; p.pcolor = m.pcolor; p.title = m.title || ''; p.mark = !!m.mark;
+    if (m.inf) p.inf = true; else delete p.inf;
+    p.items = (m.items || []).map(i => Object.assign({}, i)); return p;
+  });
+  if (!pages.length) pages = [newPage()];
+  cur = Math.max(0, pages.findIndex(p => p.id === curId));
+}
+function lvApply(msg) {
+  if (ed) { LV.queue.push(msg); return; }
+  if (LV.t) { clearTimeout(LV.t); lvFlush(); }
+  LV.applying = true;
+  try {
+    if (msg.t === 'ops') {
+      const pg = pages.find(p => p.id === msg.page); if (!pg) return;
+      const map = new Map(pg.items.map(i => [withId(i).id, i]));
+      (msg.del || []).forEach(id => map.delete(id));
+      (msg.up || []).forEach(it => { const old = map.get(it.id); if (old && !old.live) { for (const k in old) delete old[k]; Object.assign(old, it); } else if (!old) map.set(it.id, Object.assign({}, it)); });
+      let items = [...map.values()];
+      if (msg.order) { const idx = new Map(msg.order.map((id, i) => [id, i])); items = items.map((it, i) => [it, idx.has(it.id) ? idx.get(it.id) : 1e9 + i]).sort((a, b) => a[1] - b[1]).map(x => x[0]); }
+      pg.items = items;
+      LV.sent.set(pg.id, new Map(items.filter(i => !i.live).map(i => [i.id, itemSig(i)])));
+      if (pg === P()) { sel = sel.filter(i => items.includes(i)); buildPropsSoon(); endFast(); redraw(); }
+    } else if (msg.t === 'pages') {
+      applyPages(msg.pages); baselineAll(); sel = []; buildProps(); setup(); buildPages();
+    }
+    dirty();
+  } finally { LV.applying = false; }
+}
+function lvRecv(raw, conn) {
+  const msg = unpackMsg(raw);
+  if (msg.t === 'hello') { conn._name = msg.name || 'Guest'; conn._color = msg.color; lvUI(); toast(conn._name + ' joined the live session'); return; }
+  if (msg.t === 'ptr') { LV.cursors.set(msg.from || conn.peer, Object.assign(msg, { at: performance.now() })); if (LV.host) relay(msg, conn); redraw(); return; }
+  if (msg.t === 'doc') {
+    LV.loading = true;
+    loadBook({ id: 'live-' + LV.hostId, name: (msg.name || 'Shared notebook') + ' (live)', created: Date.now(), updated: Date.now(), folder: '', tags: [], audio: [], pages: msg.pages });
+    LV.loading = false; unsaved = true; dirty(); baselineAll(); lvUI();
+    toast('You joined the live session. Everyone sees changes straight away.'); return;
+  }
+  if (msg.t === 'ops' || msg.t === 'pages') { lvApply(msg); if (LV.host) relay(msg, conn); }
+}
+function lvWire(conn) {
+  conn._assets = new Set();
+  conn.on('data', d => lvRecv(d, conn));
+  conn.on('close', () => {
+    LV.conns = LV.conns.filter(c => c !== conn); LV.cursors.delete(conn.peer); lvUI(); redraw();
+    if (!LV.host && LV.peer) { toast('The live session ended. Your copy is kept in Notebooks.'); lvStop(); }
+    else if (conn._name) toast(conn._name + ' left');
+  });
+}
+function lvName() {
+  LV.name = ($('lvName').value || '').trim().slice(0, 24) || LV.name || 'Guest'; lsSet('np-name', LV.name);
+  if (!LV.color) LV.color = ['#e11d48', '#7c3aed', '#0891b2', '#ea580c', '#16a34a', '#db2777'][Math.floor(Math.random() * 6)];
+  return true;
+}
+function lvInvite(id) { // opened from an invite link: ask for a name, then join
+  LV.pending = id; $('lvName').value = LV.name; $('lvStart').hidden = true; $('lvJoinBtn').hidden = false;
+  lvUI(); $('dLive').showModal(); $('lvName').focus();
+}
+async function lvStart() {
+  if (LV.peer) return; finishEdit();
+  lvName();
+  try { await loadScript(CDN.peerjs); } catch (e) { toast(e.message); return; }
+  LV.host = true; LV.peer = new window.Peer(); lvUI();
+  $('lvPeople').textContent = 'Starting…';
+  LV.peer.on('open', id => { LV.hostId = id; $('lvLink').value = appUrl() + '#live=' + id; lvUI(); });
+  LV.peer.on('connection', conn => {
+    lvWire(conn);
+    conn.on('open', () => { LV.conns.push(conn); baselineAll(); try { conn.send(prepFor(conn, { t: 'doc', name: book.name, pages: fullPages() })); } catch (_) { /* dropped */ } lvUI(); });
+  });
+  LV.peer.on('error', e => { toast('Live session problem: ' + (e.type || e.message)); if (!LV.hostId) lvStop(); });
+}
+async function lvJoin(id) {
+  lvName(); LV.pending = null; $('lvStart').hidden = false; $('lvJoinBtn').hidden = true;
+  try { await loadScript(CDN.peerjs); } catch (e) { toast(e.message); return; }
+  await saveNow();
+  toast('Joining the live session…', null, null, 20000);
+  LV.host = false; LV.hostId = id; LV.peer = new window.Peer();
+  LV.peer.on('open', () => {
+    const conn = LV.peer.connect(id, { reliable: true }); lvWire(conn);
+    conn.on('open', () => { LV.conns = [conn]; conn.send({ t: 'hello', name: LV.name, color: LV.color }); lvUI(); });
+  });
+  LV.peer.on('error', e => { toast(e.type === 'peer-unavailable' ? 'That live session has ended or the link is wrong.' : 'Could not join the live session (' + (e.type || 'network') + '). Your network may block it.'); lvStop(); });
+}
+function lvStop() {
+  const p = LV.peer; LV.peer = null;
+  LV.conns.forEach(c => { try { c.close(); } catch (_) { /* gone */ } });
+  try { if (p) p.destroy(); } catch (_) { /* gone */ }
+  LV.conns = []; LV.host = false; LV.hostId = ''; LV.cursors.clear(); LV.sent.clear(); LV.queue = [];
+  if (/^#live=/.test(location.hash)) history.replaceState(null, '', location.pathname);
+  lvUI(); redraw();
+}
+function lvUI() {
+  const on = !!LV.peer;
+  $('liveBtn').classList.toggle('on', on); $('liveLbl').textContent = on ? 'Live · ' + (LV.conns.length + 1) : 'Live';
+  $('lvOff').hidden = on; $('lvOn').hidden = !on;
+  $('lvLink').closest('label').hidden = !LV.host;
+  $('lvCopy').hidden = !LV.host || !LV.hostId;
+  $('lvEnd').textContent = LV.host ? 'End session' : 'Leave session';
+  const names = LV.conns.map(c => c._name || 'Guest');
+  $('lvPeople').textContent = !on ? '' : LV.host ? (LV.hostId ? 'You are hosting. ' + (names.length ? 'Here now: ' + names.join(', ') + '.' : 'Nobody has joined yet. Send them the invite link.') : 'Starting…') : (LV.conns.length ? 'Connected to the host.' : 'Connecting…');
+}
+
 /* ================= present mode ================= */
 function enterPresent() {
   finishEdit();
@@ -2499,6 +3169,7 @@ document.addEventListener('keydown', e => {
   const k = e.key, lk = k.toLowerCase(), mod = e.ctrlKey || e.metaKey;
   if (mod && lk === 'f' && !document.querySelector('dialog[open]')) { e.preventDefault(); openSearch(); return; }
   if (document.querySelector('dialog[open]') || isTyping(e.target)) return;
+  if (viewOnly && !(mod && ['=', '+', '-', '0'].includes(k)) && !['PageDown', 'PageUp', ' '].includes(k)) return;
   if (k === ' ') { e.preventDefault(); if (!spaceDown) { spaceDown = true; updCursor(); } return; }
   if (mod) {
     if (lk === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
@@ -2612,7 +3283,7 @@ function wire() {
   };
   em.onclick = e => {
     const a = e.target.closest('[data-act]'); if (!a) return; em.hidden = true; eb.setAttribute('aria-expanded', 'false');
-    ({ pdf1: () => exportPdf(false), pdfall: () => exportPdf(true), png: exportPng, print: printAll, savefile: saveBookFile, openfile: () => $('fBook').click(), importpdf: () => $('fPdf').click(), importimgpages: () => $('fImgPages').click() })[a.dataset.act]();
+    ({ pdf1: () => exportPdf(false), pdfall: () => exportPdf(true), png: exportPng, print: printAll, share: openShare, savefile: saveBookFile, openfile: () => $('fBook').click(), importpdf: () => $('fPdf').click(), importimgpages: () => $('fImgPages').click() })[a.dataset.act]();
   };
   document.addEventListener('pointerdown', e => {
     if (!em.hidden && !e.target.closest('.menuwrap')) { em.hidden = true; eb.setAttribute('aria-expanded', 'false'); }
@@ -2626,6 +3297,31 @@ function wire() {
   $('fBook').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) openBookFile(f); };
   $('fImgPages').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) importImagePages(fs); };
   wireAudio();
+  buildPresets();
+  $('pmark').onclick = toggleBookmark;
+  $('bmsel').onchange = e => { const v = e.target.value; e.target.value = ''; if (v !== '') goto(+v); };
+  $('pwOk').addEventListener('click', e => {
+    const a = $('pw1').value, b = $('pw2').value;
+    if (!a) { e.preventDefault(); $('pwE').textContent = 'Type the password.'; return; }
+    if (!$('pw2').hidden && (a.length < 4 || a !== b)) { e.preventDefault(); $('pwE').textContent = a.length < 4 ? 'Use at least 4 characters.' : 'The two passwords are different.'; }
+  });
+  $('cloudBtn').onclick = () => { finishEdit(); ghUI(); ghMsg(''); $('dCloud').showModal(); };
+  $('ghConnect').onclick = ghConnect; $('ghDisc').onclick = ghDisconnect; $('ghSyncBtn').onclick = () => ghSync(true);
+  $('ghTok').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ghConnect(); } });
+  $('ghRepo').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ghConnect(); } });
+  $('liveBtn').onclick = () => { $('lvName').value = LV.name; lvUI(); $('dLive').showModal(); };
+  $('lvStart').onclick = lvStart;
+  $('lvJoinBtn').onclick = () => { if (LV.pending) lvJoin(LV.pending); };
+  $('lvName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); (LV.pending ? $('lvJoinBtn') : $('lvStart')).click(); } });
+  $('dLive').addEventListener('close', () => { if (LV.pending && !LV.peer) { LV.pending = null; $('lvStart').hidden = false; $('lvJoinBtn').hidden = true; history.replaceState(null, '', location.pathname); } });
+  $('lvCopy').onclick = () => { const v = $('lvLink').value; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => toast('Invite link copied')).catch(() => { $('lvLink').select(); toast('Copy the link from the box'); }); };
+  $('lvEnd').onclick = () => { lvStop(); toast('You left the live session. Your copy is kept.'); };
+  $('shQuick').onclick = () => showLink(appUrl() + '#nb=' + shareZ);
+  $('shGist').onclick = shareGist;
+  $('vcopy').onclick = saveSharedCopy;
+  $('vclose').onclick = () => { history.replaceState(null, '', location.pathname); location.reload(); };
+  $('sidx').onclick = indexHandwriting;
+  window.addEventListener('hashchange', () => { if (/^#(nb|gist|live)=/.test(location.hash)) location.reload(); });
   window.addEventListener('resize', () => { if (fit) setup(); else { updateView(); draw(); } });
   if (window.ResizeObserver) { let lastW = 0, lastH = 0; new ResizeObserver(() => { const w = desk.clientWidth, hh = desk.clientHeight; if (w !== lastW || hh !== lastH) { const grew = w !== lastW; lastW = w; lastH = hh; if (!P()) return; if (fit && grew) setup(); else { updateView(); draw(); } } }).observe(desk); }
   document.addEventListener('visibilitychange', () => { if (document.hidden) { finishEdit(); saveNow(); } });
@@ -2642,16 +3338,20 @@ function applyTheme() {
 async function init() {
   applyTheme(); buildRail(); buildStyleBar(); wire(); applyTheme();
   if (lsGet('np-pages') === '1' || (lsGet('np-pages') === null && innerWidth > 1100)) { document.body.classList.add('show-pages'); $('togglePages').setAttribute('aria-pressed', 'true'); }
-  setTool('pen');
+  setTool('pen'); ghStatus(GH.token ? 'ok' : '');
   let b = null;
   try {
     await DB.open();
     const id = lsGet('np-last'); if (id) b = await DB.get(id);
     if (!b) { const all = await DB.all(); b = all.sort((a, c) => c.updated - a.updated)[0]; }
   } catch (_) { toast('This browser is blocking storage, so notes will not be kept after you close the page. Use Save / Export to keep them.', null, null, 9000); }
+  if (await openShared()) return;
   const firstRun = !b;
-  loadBook(b || newBook('My notes'));
+  if (b && b.lock) { loadBook(newBook('Locked')); if (!await openRecord(b)) await openNewest(b.id); }
+  else loadBook(b || newBook('My notes'));
   if (firstRun) { saveNow(); setTimeout(() => toast('Welcome! Draw with the pen, type with T, paste pictures or formulas with Ctrl+V. Press ? for everything.', 'Show guide', () => $('dHelp').showModal(), 9000), 400); }
+  const lm = location.hash.match(/^#live=([\w-]+)/); if (lm) lvInvite(lm[1]);
+  if (GH.token && GH.repo) setTimeout(() => ghSync(), 1500);
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => { });
 }
 init();

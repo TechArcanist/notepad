@@ -8,7 +8,8 @@
 <meta name="theme-color" content="#2f5bea">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;700&display=swap" rel="stylesheet">
@@ -28,10 +29,11 @@
     <button class="ib" id="prev" title="Previous page (Page Up)"><span data-icon="left"></span></button>
     <span id="plabel" aria-live="polite">1 / 1</span>
     <button class="ib" id="next" title="Next page (Page Down)"><span data-icon="right"></span></button>
-    <button class="ib" id="addpage" title="Add a blank page after this one"><span data-icon="plus"></span></button>
-    <button class="ib" id="tplBtn" title="Add a page from a template (planners, worksheets, mind map…)"><span data-icon="template"></span></button>
+    <select id="bmsel" aria-label="Jump to a bookmarked page" title="Bookmarked pages" hidden></select>
+    <button class="ib edit-only" id="addpage" title="Add a blank page after this one"><span data-icon="plus"></span></button>
+    <button class="ib edit-only" id="tplBtn" title="Add a page from a template (planners, worksheets, mind map…)"><span data-icon="template"></span></button>
   </div>
-  <div class="grp">
+  <div class="grp edit-only">
     <button class="ib" id="undo" title="Undo (Ctrl+Z)"><span data-icon="undo"></span></button>
     <button class="ib" id="redo" title="Redo (Ctrl+Y)"><span data-icon="redo"></span></button>
   </div>
@@ -42,7 +44,9 @@
   </div>
   <div class="sp"></div>
   <span id="saved" class="muted" aria-live="polite"></span>
-  <button class="tb" id="pagecfg" title="Paper size, infinite whiteboard, lines and colour"><span data-icon="paper"></span><span class="lbl">Page</span></button>
+  <button class="tb edit-only" id="cloudBtn" title="Save notes to your own GitHub so you can open them on any device"><span data-icon="cloud"></span><span class="lbl" id="cloudLbl">Cloud</span></button>
+  <button class="tb edit-only" id="liveBtn" title="Live session: work on this notebook together in real time"><span data-icon="users"></span><span class="lbl" id="liveLbl">Live</span></button>
+  <button class="tb edit-only" id="pagecfg" title="Paper size, infinite whiteboard, lines and colour"><span data-icon="paper"></span><span class="lbl">Page</span></button>
   <button class="tb" id="present" title="Present full screen"><span data-icon="play"></span><span class="lbl">Present</span></button>
   <div class="menuwrap">
     <button class="tb primary" id="exportBtn" aria-haspopup="true" aria-expanded="false"><span data-icon="download"></span><span class="lbl">Save / Export</span></button>
@@ -51,6 +55,7 @@
       <button role="menuitem" data-act="pdfall">Save all pages as PDF</button>
       <button role="menuitem" data-act="png">Save this page as picture (PNG)</button>
       <button role="menuitem" data-act="print">Print…</button>
+      <button role="menuitem" data-act="share">Share a view-only link…</button>
       <hr>
       <button role="menuitem" data-act="savefile">Download notebook file (to share or back up)</button>
       <button role="menuitem" data-act="openfile">Open notebook file…</button>
@@ -65,6 +70,7 @@
 <div class="stylebar" role="toolbar" aria-label="Style">
   <div class="grp" id="colors" role="group" aria-label="Ink colour"></div>
   <label class="cc" title="Pick any colour"><input type="color" id="ccolor" value="#111827" aria-label="Custom colour"><span data-icon="drop"></span></label>
+  <div class="grp" id="presets" role="group" aria-label="Pen presets"></div>
   <div class="grp sizegrp"><label for="size">Size</label><input id="size" type="range" min="1" max="60" value="3"><output id="sizev">3</output></div>
   <div class="grp only-ink"><label for="alpha">Opacity</label><input id="alpha" type="range" min="10" max="100" value="100"></div>
   <div class="grp only-shape">
@@ -101,6 +107,7 @@
   <aside id="pages" aria-label="Pages">
     <div class="ph"><strong>Pages</strong>
       <span>
+        <button class="ib sm" id="pmark" title="Bookmark and name this page" aria-pressed="false"><span data-icon="star"></span></button>
         <button class="ib sm" id="pdup" title="Duplicate this page"><span data-icon="copy"></span></button>
         <button class="ib sm" id="pdel" title="Delete this page"><span data-icon="trash"></span></button>
       </span>
@@ -122,6 +129,12 @@
   <span id="atime" class="small">0:00</span>
   <button class="ib sm" id="adel" title="Delete this recording"><span data-icon="trash"></span></button>
   <button class="ib sm" id="aclose" title="Hide audio bar"><span data-icon="close"></span></button>
+</div>
+
+<div id="vbar" hidden role="region" aria-label="Shared notebook">
+  <span>👀 You're viewing a <b>shared notebook</b>. It's view-only.</span>
+  <button class="tb sm primary" id="vcopy">Save a copy to my notebooks</button>
+  <button class="tb sm" id="vclose">Close</button>
 </div>
 
 <div id="pnav" hidden>
@@ -245,7 +258,8 @@ y = sin(x)</textarea></label>
     <input type="search" id="sq" class="big" placeholder="Search typed text, sticky notes, tables, formulas, graphs, imported PDFs, names, folders, tags…" aria-label="Search">
     <div class="frow"><label class="chk"><input type="checkbox" id="sall" checked> Search all notebooks</label><span id="scount" class="muted small" aria-live="polite"></span></div>
     <ul id="sres" class="sres"></ul>
-    <p class="muted small">Handwriting itself can't be searched. Typed text, sticky notes, tables, formulas, graphs and imported PDFs can.</p>
+    <p class="muted small" id="snote">Typed text, sticky notes, tables, formulas, graphs and imported PDFs are searched. Handwriting is searched once you make it searchable below.</p>
+    <div class="frow"><button type="button" class="tb sm" id="sidx">Make this notebook's handwriting searchable</button><span id="sidxMsg" class="muted small" aria-live="polite"></span></div>
     <div class="dact"><button value="cancel" class="tb">Close</button></div>
   </form>
 </dialog>
@@ -257,6 +271,97 @@ y = sin(x)</textarea></label>
     <p class="muted small">The new page is added after this one (or replaces it if this page is empty). Everything on it can be edited: double-click text or table cells to type.</p>
     <div id="tpls" class="tpls"></div>
     <div class="dact"><button value="cancel" class="tb">Cancel</button></div>
+  </form>
+</dialog>
+
+<!-- Password -->
+<dialog id="dPass">
+  <form method="dialog">
+    <h2 id="pwT">Password</h2>
+    <p id="pwM" class="muted small"></p>
+    <input type="password" id="pw1" class="big" autocomplete="current-password" aria-label="Password" placeholder="Password">
+    <input type="password" id="pw2" class="big" autocomplete="new-password" aria-label="Type the password again" placeholder="Type it again">
+    <p id="pwE" class="err" aria-live="polite"></p>
+    <div class="dact"><button value="cancel" class="tb">Cancel</button><button value="ok" class="tb primary" id="pwOk">OK</button></div>
+  </form>
+</dialog>
+
+<!-- Handwriting to text -->
+<dialog id="dOcr">
+  <form method="dialog">
+    <h2>Handwriting to text</h2>
+    <p class="muted small">Check the text and fix anything that was misread.</p>
+    <textarea id="ocrT" rows="5"></textarea>
+    <div class="dact"><button value="cancel" class="tb">Cancel</button><button value="add" class="tb">Add as text below</button><button value="replace" class="tb primary">Replace handwriting</button></div>
+  </form>
+</dialog>
+
+<!-- GitHub storage -->
+<dialog id="dCloud" class="wide">
+  <form method="dialog">
+    <h2>Save notes to your GitHub</h2>
+    <div id="ghOff">
+      <p class="small">Your notebooks are saved as files in a <b>private repository on your own GitHub account</b>, so you can open them on any device. Nobody else, including this website, gets a copy.</p>
+      <ol class="small steps">
+        <li><a href="https://github.com/new?name=my-notes&amp;visibility=private" target="_blank" rel="noopener">Create a private repository</a>, for example <code>my-notes</code>.</li>
+        <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a fine-grained token</a>. Under <i>Repository access</i> choose <i>Only select repositories</i> and pick that repository. Under <i>Repository permissions</i> set <b>Contents</b> to <b>Read and write</b>. For view-only share links, also set <i>Account permissions → Gists</i> to <b>Read and write</b>.</li>
+        <li>Paste the token and the repository name below.</li>
+      </ol>
+      <div class="frow col">
+        <label>Token <input type="password" id="ghTok" autocomplete="off" placeholder="github_pat_…"></label>
+        <label>Repository <input type="text" id="ghRepo" placeholder="your-name/my-notes" spellcheck="false"></label>
+      </div>
+      <label class="chk"><input type="checkbox" id="ghRemember" checked> Remember on this device (untick on shared computers)</label>
+      <p class="muted small">The token stays in this browser and is only ever sent to GitHub. It can only reach the one repository you chose.</p>
+    </div>
+    <div id="ghOn" hidden>
+      <p>Connected to <b id="ghWhere"></b>.</p>
+      <p id="ghLast" class="muted small"></p>
+      <div class="frow">
+        <button type="button" class="tb primary" id="ghSyncBtn">Sync now</button>
+        <a class="tb" id="ghOpenRepo" target="_blank" rel="noopener">Open repository</a>
+        <button type="button" class="tb danger" id="ghDisc">Disconnect</button>
+      </div>
+      <p class="muted small">Notebooks sync automatically a little after you stop editing, and when the app opens. If the same notebook was changed on two devices, both versions are kept.</p>
+    </div>
+    <p id="ghMsg" class="small" aria-live="polite"></p>
+    <div class="dact"><button value="cancel" class="tb">Close</button><button type="button" class="tb primary" id="ghConnect">Connect</button></div>
+  </form>
+</dialog>
+
+<!-- Share -->
+<dialog id="dShare" class="wide">
+  <form method="dialog">
+    <h2>Share a view-only link</h2>
+    <p class="small">People who open the link can look through this notebook and save their own copy. They can't change yours. Anyone with the link can see it.</p>
+    <h3>Quick link (no account needed)</h3>
+    <p class="muted small" id="shQuickInfo"></p>
+    <div class="frow"><button type="button" class="tb primary" id="shQuick">Copy quick link</button></div>
+    <h3>Link through your GitHub (works with pictures)</h3>
+    <p class="muted small" id="shGistInfo"></p>
+    <div class="frow"><button type="button" class="tb" id="shGist">Create link with GitHub</button></div>
+    <input type="text" id="shOut" class="big" readonly hidden aria-label="Share link">
+    <p id="shMsg" class="small" aria-live="polite"></p>
+    <div class="dact"><button value="cancel" class="tb">Close</button></div>
+  </form>
+</dialog>
+
+<!-- Live -->
+<dialog id="dLive" class="wide">
+  <form method="dialog">
+    <h2>Live session</h2>
+    <p class="small">Work on this notebook together in real time. Everyone with the invite link can see and edit it while the session is open, and you'll see each other's cursors.</p>
+    <div id="lvOff">
+      <div class="frow"><label>Your name <input type="text" id="lvName" maxlength="24" placeholder="Shown next to your cursor"></label></div>
+      <div class="frow"><button type="button" class="tb primary" id="lvStart">Start a live session</button><button type="button" class="tb primary" id="lvJoinBtn" hidden>Join the live session</button></div>
+    </div>
+    <div id="lvOn" hidden>
+      <label class="blk">Invite link <input type="text" id="lvLink" class="big" readonly></label>
+      <div class="frow"><button type="button" class="tb primary" id="lvCopy">Copy invite link</button><button type="button" class="tb danger" id="lvEnd">Leave session</button></div>
+      <p id="lvPeople" class="small"></p>
+    </div>
+    <p class="muted small">Browsers connect directly to each other, introduced by the free PeerJS service. Some school or office networks block this. If two people change the same item at the same moment, the last change wins.</p>
+    <div class="dact"><button value="cancel" class="tb">Close</button></div>
   </form>
 </dialog>
 
@@ -277,6 +382,13 @@ y = sin(x)</textarea></label>
           <li><b>Import a PDF</b> (Save / Export menu) to write on worksheets. Its text stays searchable.</li>
           <li><b>Record audio</b> (microphone tool). Play it back to see your notes appear as you wrote them.</li>
         </ul>
+        <h3>Sharing and devices</h3>
+        <ul>
+          <li><b>Cloud</b>: save notebooks to a private repository on your own GitHub and open them anywhere.</li>
+          <li><b>Share a view-only link</b> (Save / Export menu).</li>
+          <li><b>Live</b>: work together in real time with an invite link.</li>
+          <li><b>Password-protect</b> a notebook from the Notebooks list. It's encrypted.</li>
+        </ul>
         <h3>Editing</h3>
         <ul>
           <li><b>Select</b> or <b>Lasso</b> things to move, resize (corners) and rotate (round handle) them, including handwriting.</li>
@@ -284,6 +396,10 @@ y = sin(x)</textarea></label>
           <li><b>Ruler</b>: draw along its edge for straight lines. <b>Protractor</b> measures angles. Turn either with its round knob.</li>
           <li><b>Infinite whiteboard</b> (Page settings): the page grows as you work near its edges.</li>
           <li>Double-click text, table cells, formulas or graphs to edit them. Double-click a photo to crop it.</li>
+          <li><b>Convert handwriting to text</b>: select handwriting, then use the button in the side panel.</li>
+          <li><b>Links</b>: give anything a link to a web page or another page (side panel). Ctrl+click to follow it.</li>
+          <li><b>Bookmarks</b>: name and star a page (★ in the Pages panel), then jump to it from the top bar.</li>
+          <li><b>Pen presets</b>: click + next to the colours to save your favourite pen; right-click one to remove it.</li>
         </ul>
       </div>
       <div>

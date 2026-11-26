@@ -21,6 +21,18 @@ A free notebook and whiteboard that runs in any web browser. No account, no inst
 - Record audio while you write. Each stroke is linked to the moment you wrote it
 - Play back and watch your notes appear in sync, or select any note and press "Play from when this was written"
 
+**Across devices and people**
+- Cloud: save notebooks to a private repository on your own GitHub (fine-grained token, one repository only). Syncs automatically. Pictures and audio are stored as separate files so only changes are uploaded. If a notebook changed on two devices, both versions are kept
+- View-only share links: a quick link with the notes packed inside it (no upload, best without pictures), or a link through a secret GitHub Gist (works with pictures)
+- Live sessions: edit together in real time with an invite link, with everyone's cursor and name shown. Browsers connect directly (WebRTC, introduced by the free PeerJS service)
+- Password-protected notebooks: AES-256 encryption with a key made from your password (PBKDF2). They stay encrypted in the browser, in downloaded notebook files and on GitHub
+
+**Smarter notes**
+- Handwriting to text: select handwriting and convert it (uses the browser's own recogniser where available, otherwise Tesseract OCR). Works best with neat, printed handwriting
+- Searchable handwriting: one click reads every page so search finds handwritten words
+- Pen presets: save your favourite pens and highlighters and switch with one click
+- Links on anything (web pages or other pages) and named page bookmarks with a jump list
+
 **Writing and drawing**
 - Pen, fountain pen (gets thicker when you write slowly) and highlighter
 - Stylus pressure support, plus a "Stylus only" mode where fingers scroll and pinch-zoom (palm rejection)
@@ -67,7 +79,7 @@ Press **?** in the app to see every keyboard shortcut.
 ## Host it free on GitHub Pages
 
 1. Create a new public repository on GitHub, for example `notepad`.
-2. Upload every file in this folder (`index.html`, `app.js`, `styles.css`, `sw.js`, `manifest.webmanifest`, `icon.svg`, `.nojekyll`, `README.md`) to the root of the repository.
+2. Upload every file in this folder (`index.html`, `app.js`, `styles.css`, `sw.js`, `manifest.webmanifest`, the icon files, `.nojekyll`, `README.md`) to the root of the repository.
 3. In the repository, open **Settings → Pages**.
 4. Under **Build and deployment**, choose **Deploy from a branch**, select the `main` branch and the `/ (root)` folder, then click **Save**.
 5. After a minute the site is live at `https://<your-username>.github.io/notepad/`.
@@ -95,7 +107,14 @@ Then open http://localhost:8000.
 
 ## Privacy
 
-Everything stays in the browser on your device (IndexedDB). Nothing is uploaded. The formula engine (MathJax), the PDF tools (jsPDF, PDF.js) and the handwriting font load from public CDNs the first time they are needed, and are cached for offline use after that.
+Everything stays in the browser on your device (IndexedDB) unless you choose otherwise:
+- **Cloud** sends notebooks only to the GitHub repository you connect, using your own token, which is kept in your browser.
+- **Share links** put a copy in the link itself, or in a secret Gist on your GitHub.
+- **Live sessions** send changes directly to the people in the session. The PeerJS service only introduces the browsers to each other.
+
+The formula engine (MathJax), PDF tools (jsPDF, PDF.js), handwriting reader (Tesseract) and live-session library (PeerJS) load from public CDNs the first time they are needed, and are cached for offline use after that.
+
+**Tip:** your GitHub token is stored per website address. If other sites you run share this address (for example other pages on the same domain), host the notepad on its own subdomain so they can't read it.
 
 ## Licence
 
