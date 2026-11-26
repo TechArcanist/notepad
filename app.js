@@ -19,10 +19,11 @@ const CDN = {
   peerjs: 'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'
 };
 // "Sign in with GitHub" settings. Both values are public (they are shown on the GitHub App's page).
-const GH_APP = { slug: '', clientId: '' };
+const GH_APP = { slug: 'notepad-studio-notes', clientId: 'Iv23liCocvxcffcberwC' };
 const AUTH_URL = '/.netlify/functions/gh-auth';
-const NEW_HOME = ''; // the app's new address, shown as a notice on the old one
-const signinReady = () => !!(GH_APP.slug && GH_APP.clientId) && location.protocol === 'https:';
+const NEW_HOME = 'https://notepadstudio.netlify.app/'; // the app's home; older addresses show a notice pointing here
+const SIGNIN_HOST = 'notepadstudio.netlify.app';         // the only address where the sign-in helper runs
+const signinReady = () => !!(GH_APP.slug && GH_APP.clientId) && location.protocol === 'https:' && location.hostname === SIGNIN_HOST;
 // Integrity hashes: the browser refuses a library file if even one byte differs from the version checked here.
 const SRI = {
   [CDN.mathjax]: 'sha384-KKWa9jJ1MZvssLeOoXG6FiOAZfAgmzsIIfw8BXwI9+kYm0lPCbC6yTQPBC00F1/L',

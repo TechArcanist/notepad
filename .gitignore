@@ -3,3 +3,6 @@
 # OS clutter
 Thumbs.db
 .DS_Store
+
+# Local Netlify link
+.netlify/
