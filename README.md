@@ -173,6 +173,10 @@ The formula engine (MathJax), PDF tools (jsPDF, PDF.js), handwriting reader (Tes
 
 **Tip:** your GitHub token is stored per website address. If other sites you run share this address (for example other pages on the same domain), host the notepad on its own subdomain so they can't read it.
 
+## Credits
+
+Made by **Lavitra Sahu**. Portfolio: [techarcanist.com](https://techarcanist.com)
+
 ## Licence
 
 MIT. Free to use, change and share.

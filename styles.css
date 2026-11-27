@@ -335,3 +335,7 @@ dialog.cmd{width:min(560px,94vw);padding:12px;align-self:start;margin-top:12vh}
   .stylebar .sp{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.credit{font-size:13px;color:var(--muted);margin:-4px 0 10px}
+.credit a{color:var(--on)}
+.menu-credit{display:block;padding:8px 10px;font-size:13px;text-decoration:none;color:var(--muted);border-radius:8px}
+.menu-credit:hover{background:var(--hover);color:var(--text)}
