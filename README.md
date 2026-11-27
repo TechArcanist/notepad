@@ -122,6 +122,26 @@ git remote add origin https://github.com/<your-username>/notepad.git
 git push -u origin main
 ```
 
+## Working on the code
+
+The app's code lives in `src/` (12 files, in load order). `app.js` is built from them, so don't edit it directly.
+
+```powershell
+npm install
+```
+
+```powershell
+npm run build
+```
+
+```powershell
+npm test
+```
+
+- `npm run build` rebuilds `app.js` and copies the website files into `dist/` (what Netlify publishes).
+- `npm test` builds and runs the automatic tests in a real browser: core flows, a phone-sized screen and accessibility. The first time, run `npx playwright install chromium`.
+- GitHub runs the same tests on every push (see the Actions tab).
+
 ## Run it on your own computer
 
 You need a small local web server. Opening `index.html` directly mostly works, but offline mode needs a server.
