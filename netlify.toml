@@ -1,6 +1,7 @@
 # Netlify settings for NotePad Studio. The site is plain files, so there is no build step.
 [build]
-  publish = "."
+  command = "node build.mjs"
+  publish = "dist"
   functions = "netlify/functions"
 
 # Extra protection sent with every page (the page also carries its own content security policy).

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NotePad Studio: free notes and whiteboard</title>
+<meta name="description" content="Free notes and whiteboard in your browser: handwriting, photos, formulas, graphs, study tools, audio notes, PDF annotation. No account needed; sign in with GitHub to save notes privately on your own GitHub.">
+<meta property="og:title" content="NotePad Studio: free notes and whiteboard">
+<meta property="og:description" content="Handwriting, photos, formulas, graphs, flashcards, audio notes and more. Free, private, works offline.">
+<meta property="og:image" content="https://notepadstudio.netlify.app/og-image.png">
+<meta property="og:url" content="https://notepadstudio.netlify.app/about.html">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#f6f8fc;--card:#fff;--text:#1b2433;--muted:#5d6879;--on:#2f5bea;--line:#dfe4ee}
+@media (prefers-color-scheme:dark){:root{--bg:#12151b;--card:#1b1f26;--text:#e6eaf2;--muted:#9aa4b4;--on:#6b8cff;--line:#2f3642}}
+*{box-sizing:border-box}body{margin:0;font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+main{max-width:1040px;margin:0 auto;padding:32px 18px 60px}
+header{display:flex;align-items:center;gap:12px}header img{width:44px;height:44px}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.15;margin:28px 0 12px}
+.lead{font-size:19px;color:var(--muted);max-width:720px}
+.cta{display:inline-block;margin:18px 10px 0 0;padding:12px 22px;border-radius:12px;background:var(--on);color:#fff;text-decoration:none;font-weight:600}
+.cta.alt{background:transparent;color:var(--on);border:2px solid var(--on)}
+.shot{width:100%;height:auto;border-radius:14px;border:1px solid var(--line);box-shadow:0 10px 40px rgba(0,0,0,.15);margin:30px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:26px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.card h3{margin:0 0 6px;font-size:17px}.card p{margin:0;color:var(--muted);font-size:15px}
+.two{display:grid;grid-template-columns:2fr 1fr;gap:18px;align-items:start}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+footer{margin-top:40px;color:var(--muted);font-size:14px}
+a{color:var(--on)}
+</style>
+</head>
+<body>
+<main>
+<header><img src="icon.svg" alt=""><strong>NotePad Studio</strong></header>
+<h1>Free notes and whiteboard that does everything.</h1>
+<p class="lead">Write by hand, paste photos and formulas, plot graphs, quiz yourself with flashcards, record lectures and turn them into text. It runs in your browser, works offline, and your notes stay yours.</p>
+<a class="cta" href="./">Open NotePad Studio, free</a><a class="cta alt" href="https://github.com/TechArcanist/notepad/issues/new/choose">Send feedback</a>
+<img class="shot" src="screens/main.png" alt="A daily planner page with handwriting, a highlight and a typed note">
+<div class="grid">
+  <div class="card"><h3>✍️ Real handwriting</h3><p>Pen, fountain pen, highlighter, stylus pressure, ruler, protractor, shapes and an infinite whiteboard.</p></div>
+  <div class="card"><h3>🖼️ Photos and scans</h3><p>Paste or snap photos, straighten worksheets like a scanner, edit, crop and remove backgrounds with AI.</p></div>
+  <div class="card"><h3>➗ Made for maths</h3><p>LaTeX formulas with live preview, a graph plotter, graph and isometric paper, geometry and circuit symbols.</p></div>
+  <div class="card"><h3>🎓 Study tools</h3><p>Study tape, flashcards, focus timer, templates, and audio notes you can transcribe and search.</p></div>
+  <div class="card"><h3>🔒 Private by design</h3><p>No account needed. Sign in with GitHub (free) to save notes privately on your own GitHub. Password-protect any notebook.</p></div>
+  <div class="card"><h3>🤝 Share and teach</h3><p>View-only links, live sessions with a classroom mode, and export to PDF, Word, PowerPoint and Markdown.</p></div>
+</div>
+<div class="two">
+  <img class="shot" src="screens/study.png" alt="Flashcard study mode showing a question and its answer">
+  <img class="shot" src="screens/phone.png" alt="NotePad Studio on a phone">
+</div>
+<footer>Free and open source (MIT). <a href="https://github.com/TechArcanist/notepad">Source code on GitHub</a>. The optional AI background remover uses the BRIA RMBG-1.4 model (non-commercial licence).</footer>
+</main>
+</body>
+</html>

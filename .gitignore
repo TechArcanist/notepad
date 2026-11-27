@@ -6,3 +6,7 @@ Thumbs.db
 
 # Local Netlify link
 .netlify/
+node_modules/
+dist/
+test-results/
+playwright-report/

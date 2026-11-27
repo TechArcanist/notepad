@@ -1,0 +1,15 @@
+name: Idea or wish
+description: Suggest a feature or improvement
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like NotePad Studio to do?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: How would it help you?
+      description: For example, which subject, class or kind of notes it's for.

@@ -1,0 +1,31 @@
+name: Something isn't working
+description: Tell us about a problem in NotePad Studio
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for helping make NotePad Studio better! Please don't paste private notes or passwords here; this page is public.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: Device
+      options: [Computer, Phone, Tablet, Tablet with stylus]
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser
+      placeholder: e.g. Chrome on Android, Safari on iPad
+  - type: textarea
+    id: shot
+    attributes:
+      label: Screenshot (optional)
+      description: Drag a screenshot here if it helps.

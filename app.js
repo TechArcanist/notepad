@@ -1,4 +1,5 @@
 /* NotePad Studio: free notes and whiteboard. MIT licence. */
+/* Built from src/ by build.mjs. Edit the files in src/, then run: npm run build */
 (function () {
 'use strict';
 
@@ -178,6 +179,7 @@ const HI = {
   'Study tools': 'पढ़ाई के टूल', 'Cover answers with study tape, quiz yourself with flashcards, or use the zoom box to write neatly.': 'उत्तरों को स्टडी टेप से ढकें, फ़्लैशकार्ड से अभ्यास करें, या साफ़ लिखने के लिए ज़ूम बॉक्स का उपयोग करें।',
   'Save and share': 'सेव और साझा करें', 'Everything saves by itself. From here you can export PDF, Word or PowerPoint, print, or share a view-only link.': 'सब कुछ अपने आप सेव होता है। यहाँ से PDF, Word या PowerPoint एक्सपोर्ट करें, प्रिंट करें, या केवल-देखने वाला लिंक साझा करें।',
   'Your notes everywhere': 'आपके नोट्स हर जगह', 'Sign in with GitHub (free) to save notebooks privately on your own GitHub and open them on any device.': 'नोटबुक को अपने GitHub पर निजी रूप से सेव करने और किसी भी डिवाइस पर खोलने के लिए GitHub से (मुफ़्त) साइन इन करें।',
+  'Send feedback or report a bug': 'सुझाव भेजें या समस्या बताएँ', 'About': 'जानकारी', 'About NotePad Studio': 'NotePad Studio के बारे में',
   'Find anything': 'कुछ भी खोजें', 'Press Ctrl+K and type what you want: “table”, “PDF”, “timer”… Press ? any time for help.': 'Ctrl+K दबाएँ और जो चाहिए वह टाइप करें: “table”, “PDF”, “timer”… मदद के लिए कभी भी ? दबाएँ।'
 };
 const t = s => (LANG === 'hi' && HI[s]) || s;
@@ -1262,6 +1264,8 @@ function tapeHit(p) { const items = P().items; for (let i = items.length - 1; i 
 function toggleTape(it) { it.open = !it.open; endFast(); redraw(); if (!viewOnly) { unsaved = true; dirty(); } }
 function onDown(e) {
   $('shapeMenu').hidden = true; $('tableMenu').hidden = true; $('stickerMenu').hidden = true;
+  // on small screens the page list covers the page, so touching the page closes it
+  if (innerWidth < 760 && document.body.classList.contains('show-pages')) { document.body.classList.remove('show-pages'); $('togglePages').setAttribute('aria-pressed', 'false'); return; }
   if (ed) { finishEdit(); return; }
   const inZoom = e.currentTarget === $('zcv');
   if (e.pointerType === 'touch') {
@@ -3921,6 +3925,8 @@ function commands() {
   add('Focus timer: 25 minutes', () => { TM.focus = 25; TM.brk = 5; tmStart('focus', 25); }); add('Stop focus timer', tmStop);
   add('Cloud / sign in with GitHub', () => openCloud()); add('Version history', openHistory); add('Live session', () => $('liveBtn').click());
   add('Help and shortcuts', () => $('dHelp').showModal(), '?'); add('Take the tour', startTour);
+  add('Send feedback or report a bug', () => window.open('https://github.com/TechArcanist/notepad/issues/new/choose', '_blank', 'noopener'));
+  add('About NotePad Studio', () => window.open('about.html', '_blank', 'noopener'));
   add('Language: English', () => setLang('en')); add('भाषा: हिन्दी (Hindi)', () => setLang('hi'));
   return list;
 }
@@ -4425,4 +4431,5 @@ async function init() {
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => { });
 }
 init();
+
 })();

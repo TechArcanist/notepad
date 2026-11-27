@@ -18,7 +18,8 @@
 </head>
 <body class="t-pen">
 
-<header class="top" role="toolbar" aria-label="Notebook">
+<header class="top" aria-label="Notebook">
+  <h1 class="sr-only">NotePad Studio</h1>
   <div class="brand">
     <img src="icon.svg" alt="" width="26" height="26">
     <input id="bookname" aria-label="Notebook name" spellcheck="false">
@@ -85,7 +86,7 @@
   <button class="ib" id="help" title="Help and shortcuts (?)"><span data-icon="help"></span></button>
 </header>
 
-<div class="stylebar" role="toolbar" aria-label="Style">
+<div class="stylebar" role="region" aria-label="Ink colour, size and options">
   <div class="grp" id="colors" role="group" aria-label="Ink colour"></div>
   <label class="cc" title="Pick any colour"><input type="color" id="ccolor" value="#111827" aria-label="Custom colour"><span data-icon="drop"></span></label>
   <div class="grp" id="presets" role="group" aria-label="Pen presets"></div>
@@ -134,7 +135,7 @@
     <div class="pfilt"><select id="pfilter" aria-label="Show pages"></select></div>
     <div id="plist"></div>
   </aside>
-  <div id="desk"><div id="wrap"><div id="sheet"><canvas id="c" aria-label="Page canvas. Draw here."></canvas><textarea id="ted" class="ted" hidden aria-label="Type text" spellcheck="true"></textarea></div></div></div>
+  <div id="desk" tabindex="0" role="region" aria-label="Page area (use the arrow keys to scroll)"><div id="wrap"><div id="sheet"><canvas id="c" aria-label="Page canvas. Draw here."></canvas><textarea id="ted" class="ted" hidden aria-label="Type text" spellcheck="true"></textarea></div></div></div>
   <aside id="props" aria-label="Selected item"></aside>
 </main>
 
@@ -512,6 +513,8 @@ y = sin(x)</textarea></label>
     <h2>NotePad Studio: quick guide</h2>
     <div class="frow">
       <button type="button" class="tb primary" id="tourBtn">Take the 1-minute tour</button>
+      <a class="tb" href="https://github.com/TechArcanist/notepad/issues/new/choose" target="_blank" rel="noopener">Send feedback or report a bug</a>
+      <a class="tb" href="about.html" target="_blank" rel="noopener">About</a>
       <label>Language <select id="langSel"><option value="en">English</option><option value="hi">हिन्दी (Hindi)</option></select></label>
     </div>
     <div class="helpcols">

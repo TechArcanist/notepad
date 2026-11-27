@@ -1,0 +1,95 @@
+// Core flows. Run with: npm test
+import { test, expect } from '@playwright/test';
+import { openApp, drawStroke, cspViolations } from './helpers.mjs';
+
+test('loads cleanly, with no errors and nothing blocked', async ({ page }) => {
+  const problems = await openApp(page);
+  await expect(page.locator('#plabel')).toHaveText('1 / 1');
+  await expect(page.locator('#rail .ib')).toHaveCount(13);
+  expect(await cspViolations(page)).toEqual([]);
+  expect(problems).toEqual([]);
+});
+
+test('drawing, undo and redo', async ({ page }) => {
+  await openApp(page);
+  await expect(page.locator('#undo')).toBeDisabled();
+  await drawStroke(page, [[100, 100], [200, 140], [300, 100]]);
+  await expect(page.locator('#undo')).toBeEnabled();
+  await page.locator('#undo').click();
+  await expect(page.locator('#redo')).toBeEnabled();
+  await page.locator('#redo').click();
+  await expect(page.locator('#undo')).toBeEnabled();
+});
+
+test('typing on the page is saved and still there after a reload', async ({ page }) => {
+  await openApp(page);
+  await page.keyboard.press('t');
+  const box = await page.locator('#sheet').boundingBox();
+  await page.mouse.click(box.x + 120, box.y + 120);
+  await page.locator('#ted').fill('Photosynthesis needs light');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#saved')).toHaveText('Saved', { timeout: 5000 });
+  await page.reload();
+  await page.locator('#searchBtn').click();
+  await page.locator('#sq').fill('photosynthesis');
+  await expect(page.locator('#sres .where')).toHaveCount(1);
+});
+
+test('templates, flashcards and the page list', async ({ page }) => {
+  await openApp(page);
+  await page.locator('#tplBtn').click();
+  await page.locator('#tpls button', { hasText: 'Flashcards (study mode)' }).click();
+  await expect(page.locator('#plabel')).toHaveText('1 / 1'); // the empty first page is replaced
+  await page.locator('#addpage').click();
+  await expect(page.locator('#plabel')).toHaveText('2 / 2');
+  await page.locator('#g-study').click();
+  await page.locator('#t-study').click();
+  await expect(page.locator('#stCount')).toContainText('No cards');
+});
+
+test('command palette runs a command', async ({ page }) => {
+  await openApp(page);
+  await page.keyboard.press('Control+k');
+  await page.locator('#cmdq').fill('daily planner');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#plabel')).toHaveText('1 / 1');
+  await expect(page.locator('#toastt')).toContainText('Daily planner added');
+});
+
+test('exports a PDF', async ({ page }) => {
+  await openApp(page);
+  await drawStroke(page, [[100, 100], [250, 160]]);
+  const download = page.waitForEvent('download');
+  await page.locator('#exportBtn').click();
+  await page.locator('[data-act="pdf1"]').click();
+  const d = await download;
+  expect(d.suggestedFilename()).toMatch(/\.pdf$/);
+});
+
+test('a share link opens view-only, and outside pictures are removed', async ({ page }) => {
+  await openApp(page);
+  const link = await page.evaluate(async () => {
+    const nb = { name: 'Shared test', pages: [{ id: 'p', w: 794, h: 1123, paper: 'plain', pcolor: 'white', items: [
+      { k: 'text', text: 'Hello class', x: 50, y: 50, w: 200, font: 'sans', size: 20, color: '#000', bold: false, italic: false, align: 'left', bg: 'none', rot: 0 },
+      { k: 'image', kind: 'photo', src: 'https://example.com/tracker.png', x: 50, y: 150, w: 100, h: 100, rot: 0 }] }] };
+    const z = new Uint8Array(await new Response(new Blob([JSON.stringify(nb)]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+    let s = ''; z.forEach(b => { s += String.fromCharCode(b); });
+    return '/#nb=' + btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  });
+  const outside = [];
+  page.on('request', r => { if (r.url().includes('example.com')) outside.push(r.url()); });
+  await page.goto(link);
+  await expect(page.locator('#vbar')).toBeVisible();
+  await expect(page.locator('body')).toHaveClass(/viewonly/);
+  await expect(page.locator('#bookname')).toHaveValue('Shared test');
+  expect(outside).toEqual([]);
+});
+
+test('page settings: infinite whiteboard grows', async ({ page }) => {
+  await openApp(page);
+  await page.locator('#pagecfg').click();
+  await page.locator('#psz').selectOption('inf');
+  await page.locator('#dPage button[value="ok"]').click();
+  const w = await page.locator('#sheet').evaluate(e => e.getBoundingClientRect().width);
+  expect(w).toBeGreaterThan(1500);
+});
