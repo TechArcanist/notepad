@@ -111,6 +111,10 @@ const I = {
   tag: '<path d="M3.5 12.5V4.5a1 1 0 011-1h8l8 8-9 9z"/><circle cx="8" cy="8" r="1.4"/>',
   history: '<path d="M4 12a8 8 0 102.3-5.6L4 8.7"/><path d="M4 4v4.7h4.7M12 8v4l3 2"/>',
   command: '<path d="M9 6H7.5A2.5 2.5 0 1110 3.5V20.5A2.5 2.5 0 117.5 18H16.5A2.5 2.5 0 1114 20.5V3.5A2.5 2.5 0 1116.5 6H7.5"/>',
+  more: '<circle cx="5" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="19" cy="12" r="1.7" fill="currentColor"/>',
+  stamp: '<circle cx="12" cy="12" r="8.5"/><path d="M10.4 9.2l2.1-1.6v9M10 16.6h5"/>',
+  snip: '<path d="M4 8V5.5A1.5 1.5 0 015.5 4H8M16 4h2.5A1.5 1.5 0 0120 5.5V8M20 16v2.5a1.5 1.5 0 01-1.5 1.5H16M8 20H5.5A1.5 1.5 0 014 18.5V16"/><rect x="8" y="8" width="8" height="8" rx="1" stroke-dasharray="2 2"/>',
+  screen: '<rect x="3" y="4.5" width="18" height="12" rx="1.5"/><path d="M8.5 20h7M12 16.5V20"/><circle cx="12" cy="10.5" r="2.4"/>',
   rect: '<rect x="4" y="6" width="16" height="12" rx="1"/>', round: '<rect x="4" y="6" width="16" height="12" rx="4"/>',
   ellipse: '<ellipse cx="12" cy="12" rx="8.5" ry="6.5"/>', tri: '<path d="M12 4.5l8.5 15h-17z"/>', rtri: '<path d="M5 4.5v15h15z"/><path d="M5 16h3v3.5"/>',
   diamond: '<path d="M12 3.5l8.5 8.5-8.5 8.5L3.5 12z"/>', star: '<path d="M12 3.5l2.6 5.5 6 .7-4.4 4.1 1.2 6-5.4-3-5.4 3 1.2-6L3.4 9.7l6-.7z"/>',
@@ -179,7 +183,20 @@ const HI = {
   'Study tools': 'पढ़ाई के टूल', 'Cover answers with study tape, quiz yourself with flashcards, or use the zoom box to write neatly.': 'उत्तरों को स्टडी टेप से ढकें, फ़्लैशकार्ड से अभ्यास करें, या साफ़ लिखने के लिए ज़ूम बॉक्स का उपयोग करें।',
   'Save and share': 'सेव और साझा करें', 'Everything saves by itself. From here you can export PDF, Word or PowerPoint, print, or share a view-only link.': 'सब कुछ अपने आप सेव होता है। यहाँ से PDF, Word या PowerPoint एक्सपोर्ट करें, प्रिंट करें, या केवल-देखने वाला लिंक साझा करें।',
   'Your notes everywhere': 'आपके नोट्स हर जगह', 'Sign in with GitHub (free) to save notebooks privately on your own GitHub and open them on any device.': 'नोटबुक को अपने GitHub पर निजी रूप से सेव करने और किसी भी डिवाइस पर खोलने के लिए GitHub से (मुफ़्त) साइन इन करें।',
+  'Convert maths to formula…': 'गणित को सूत्र में बदलें…', 'Check the formula': 'सूत्र जाँचें',
   'Send feedback or report a bug': 'सुझाव भेजें या समस्या बताएँ', 'About': 'जानकारी', 'About NotePad Studio': 'NotePad Studio के बारे में',
+  'More options': 'और विकल्प', 'Page settings (size, lines, infinite whiteboard)': 'पेज सेटिंग (आकार, लाइनें, असीमित व्हाइटबोर्ड)', 'Present full screen': 'पूरी स्क्रीन पर दिखाएँ',
+  'Focus timer': 'फोकस टाइमर', 'Live session': 'लाइव सत्र', 'Find any command': 'कोई भी कमांड खोजें', 'Help, tour and shortcuts': 'मदद, टूर और शॉर्टकट',
+  'Theme: Automatic': 'थीम: अपने-आप', 'Theme: Light': 'थीम: हल्की', 'Theme: Dark': 'थीम: गहरी',
+  'Page settings, present, focus timer, live sessions, theme and help live here. Tip: press Ctrl+K and type what you want, like “table” or “PDF”.': 'पेज सेटिंग, प्रस्तुति, फोकस टाइमर, लाइव सत्र, थीम और मदद यहाँ हैं। सुझाव: Ctrl+K दबाएँ और जो चाहिए वह लिखें, जैसे “table” या “PDF”।',
+  'Numbering: tap to place 1, 2, 3…': 'नंबरिंग: टैप करके 1, 2, 3… लगाएँ', 'Numbering': 'नंबरिंग', 'Number': 'नंबर', 'Number shape': 'नंबर का आकार', 'Next': 'अगला',
+  'Circle': 'गोला', 'Square': 'चौकोर', 'Just the number': 'सिर्फ़ नंबर', 'Start again from 1': 'फिर से 1 से शुरू करें', 'The next tap places number 1.': 'अगला टैप नंबर 1 लगाएगा।',
+  'Shows': 'दिखाता है', 'Pick the Numbering tool (I) and tap to place the next number.': 'नंबरिंग टूल (I) चुनें और अगला नंबर लगाने के लिए टैप करें।',
+  'Screenshot part of the page': 'पेज के हिस्से का स्क्रीनशॉट', 'Capture your screen or a window': 'अपनी स्क्रीन या विंडो कैप्चर करें', 'Screenshot': 'स्क्रीनशॉट',
+  'Screenshot of part of the page': 'पेज के हिस्से का स्क्रीनशॉट', 'Screen capture': 'स्क्रीन कैप्चर', 'Drag a box around the part you want to capture.': 'जिस हिस्से को कैप्चर करना है, उसके चारों ओर बॉक्स खींचें।',
+  'Copy': 'कॉपी करें', 'Save as picture (PNG)': 'तस्वीर के रूप में सहेजें (PNG)', 'Add to this page': 'इस पेज में जोड़ें', 'Close': 'बंद करें',
+  'Copied. Paste it anywhere with Ctrl+V.': 'कॉपी हो गया। Ctrl+V से कहीं भी चिपकाएँ।', 'Copying was blocked by the browser. Use Save as picture instead.': 'ब्राउज़र ने कॉपी रोक दी। इसके बजाय तस्वीर के रूप में सहेजें।',
+  'This browser cannot capture the screen. Try Chrome or Edge on a computer.': 'यह ब्राउज़र स्क्रीन कैप्चर नहीं कर सकता। कंप्यूटर पर Chrome या Edge आज़माएँ।', 'The screen could not be captured.': 'स्क्रीन कैप्चर नहीं हो सकी।',
   'Find anything': 'कुछ भी खोजें', 'Press Ctrl+K and type what you want: “table”, “PDF”, “timer”… Press ? any time for help.': 'Ctrl+K दबाएँ और जो चाहिए वह टाइप करें: “table”, “PDF”, “timer”… मदद के लिए कभी भी ? दबाएँ।'
 };
 const t = s => (LANG === 'hi' && HI[s]) || s;
@@ -283,10 +300,11 @@ let tool = 'pen', sel = [], drag = null, zoom = 1, fit = true, rs = 1, dpr = 1, 
 let view = { x: 0, y: 0, w: 1, h: 1 };
 const st = {
   color: INK[0][0], alpha: 100, fill: 'none', dash: false, snap: false, emode: 'object', stylus: false, smart: false, shape: 'rect',
-  tfont: lsGet('np-font') || 'sans', tsize: 22, tbold: false, tital: false, talign: 'left', textBg: 'none', stickyBg: 'yellow'
+  tfont: lsGet('np-font') || 'sans', tsize: 22, tbold: false, tital: false, talign: 'left', textBg: 'none', stickyBg: 'yellow',
+  stampN: 1, stampStyle: lsGet('np-stmstyle') || '1', stampShape: lsGet('np-stmshape') || 'circle'
 };
-const sizes = { pen: 3, brush: 4, hl: 18, erase: 24, shape: 3 };
-const SIZEKEY = { pen: 'pen', brush: 'brush', hl: 'hl', erase: 'erase', shape: 'shape' };
+const sizes = { pen: 3, brush: 4, hl: 18, erase: 24, shape: 3, stamp: 30 };
+const SIZEKEY = { pen: 'pen', brush: 'brush', hl: 'hl', erase: 'erase', shape: 'shape', stamp: 'stamp' };
 const cv = $('c'), ctx = cv.getContext('2d'), desk = $('desk'), sheet = $('sheet');
 const layerScreen = document.createElement('canvas'), fastCanvas = document.createElement('canvas');
 const mctx = document.createElement('canvas').getContext('2d');
@@ -378,7 +396,37 @@ function drawItem(g, it) {
   else if (it.k === 'image') drawImg(g, it);
   else if (it.k === 'table') drawTable(g, it);
   else if (it.k === 'tape') drawTape(g, it);
+  else if (it.k === 'badge') drawBadge(g, it);
   g.restore();
+}
+/* numbering markers: 1, 2, 3 / A, B, C / i, ii, iii … */
+function numLabel(style, n) {
+  n = Math.max(1, Math.floor(n) || 1);
+  if (style === 'A' || style === 'a') { let s = '', k = n; while (k > 0) { k--; s = String.fromCharCode(65 + k % 26) + s; k = Math.floor(k / 26); } return style === 'a' ? s.toLowerCase() : s; }
+  if (style === 'i') { const R = [[1000, 'm'], [900, 'cm'], [500, 'd'], [400, 'cd'], [100, 'c'], [90, 'xc'], [50, 'l'], [40, 'xl'], [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']]; let s = '', k = n; for (const [v, r] of R) while (k >= v) { s += r; k -= v; } return s; }
+  if (style === 'q') return 'Q' + n;
+  if (style === 'step') return 'Step ' + n;
+  return String(n);
+}
+const badgeMeasure = document.createElement('canvas').getContext('2d');
+function badgeFont(it) { return '700 ' + Math.round(it.h * (it.bs === 'plain' ? 0.78 : 0.56)) + 'px system-ui,sans-serif'; }
+function sizeBadge(it, d) { // keep the centre, set height d and fit the width to the label
+  const cx = it.x + it.w / 2, cy = it.y + it.h / 2; it.h = d;
+  badgeMeasure.font = badgeFont(it);
+  const tw = badgeMeasure.measureText(it.label || '').width;
+  it.w = Math.max(d, tw + d * (it.bs === 'plain' ? 0.2 : 0.62));
+  it.x = cx - it.w / 2; it.y = cy - it.h / 2;
+}
+function lightColor(c) { const m = /^#?([0-9a-f]{6})$/i.exec(c || ''); if (!m) return false; const v = parseInt(m[1], 16); return (0.299 * (v >> 16) + 0.587 * ((v >> 8) & 255) + 0.114 * (v & 255)) > 170; }
+function drawBadge(g, it) {
+  const { x, y, w, h } = it, c = it.color || '#2563eb';
+  g.globalAlpha = aMul; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = badgeFont(it);
+  if (it.bs === 'plain') { g.fillStyle = c; g.fillText(it.label, x + w / 2, y + h / 2 + h * 0.04); g.textAlign = 'left'; return; }
+  g.fillStyle = c; g.beginPath();
+  if (it.bs === 'square') rrPath(g, x, y, w, h, h * 0.18); else rrPath(g, x, y, w, h, h / 2);
+  g.fill();
+  g.fillStyle = lightColor(c) ? '#111827' : '#ffffff';
+  g.fillText(it.label, x + w / 2, y + h / 2 + h * 0.04); g.textAlign = 'left';
 }
 function drawTape(g, it) {
   const { x, y, w, h } = it, c = it.color || '#f59e0b';
@@ -786,6 +834,11 @@ function drawOverlay(g) {
     g.fillRect(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]));
     g.strokeRect(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]));
   }
+  if (drag && drag.m === 'snip') {
+    const a = drag.a, b = drag.b, x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]), w = Math.abs(b[0] - a[0]), hh = Math.abs(b[1] - a[1]);
+    g.fillStyle = 'rgba(15,23,42,.06)'; g.fillRect(x, y, w, hh);
+    g.strokeStyle = '#2f5bea'; g.lineWidth = 2 * k; g.setLineDash([8 * k, 5 * k]); g.strokeRect(x, y, w, hh); g.setLineDash([]);
+  }
   if (drag && drag.m === 'lasso' && drag.pts.length > 1) {
     g.fillStyle = 'rgba(47,91,234,.08)'; g.strokeStyle = '#2f5bea'; g.lineWidth = 1.5 * k; g.setLineDash([6 * k, 4 * k]);
     g.beginPath(); drag.pts.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.fill(); g.stroke(); g.setLineDash([]);
@@ -1049,7 +1102,7 @@ function cleanItems(list) {
 const TOOLS = [['select', 'Select, move, resize, rotate (V)'], ['lasso', 'Lasso: draw around things to select them (Q)'], ['hand', 'Pan the page (H, or hold Space)'], '|',
   ['pen', 'Pen (P)'], ['brush', 'Fountain pen: thicker when slow (B)'], ['hl', 'Highlighter (M)'], ['erase', 'Eraser (E)'], '|',
   ['shape', 'Shapes and lines (S)'], ['text', 'Text: click and type (T)'], ['sticky', 'Sticky note (N)'], '|',
-  { group: 'insert', icon: 'image', label: 'Insert', title: 'Insert: pictures, camera, paste, table, stickers, formula, graph', items: [['@image', 'Pictures from your device'], ['@camera', 'Take a photo (straightens like a scanner)'], ['@paste', 'Paste', 'Ctrl+V'], ['@table', 'Table'], ['@sticker', 'Stickers and symbols'], ['@formula', 'Formula / equation', 'F'], ['@graph', 'Graph plotter', 'G']] },
+  { group: 'insert', icon: 'image', label: 'Insert', title: 'Insert: pictures, camera, paste, table, stickers, formula, graph', items: [['@image', 'Pictures from your device'], ['@camera', 'Take a photo (straightens like a scanner)'], ['@paste', 'Paste', 'Ctrl+V'], ['@table', 'Table'], ['@sticker', 'Stickers and symbols'], ['stamp', 'Numbering: tap to place 1, 2, 3…', 'I'], ['@formula', 'Formula / equation', 'F'], ['@graph', 'Graph plotter', 'G'], ['snip', 'Screenshot part of the page', 'X'], ['@screen', 'Capture your screen or a window']] },
   { group: 'study', icon: 'study', label: 'Study', title: 'Study: tape, flashcards, zoom writing box, laser pointer', items: [['tape', 'Study tape: cover and reveal', 'U'], ['@study', 'Quiz me with flashcards'], ['@zoombox', 'Zoom writing box'], ['laser', 'Laser pointer', 'K']] },
   { group: 'voice', icon: 'audio', label: 'Voice', title: 'Voice: record audio, voice typing, read aloud', items: [['@audio', 'Record audio notes'], ['@dictate', 'Voice typing'], ['@speak', 'Read typed text aloud']] }];
 const GROUP_OF = {};
@@ -1107,6 +1160,11 @@ function toggleShapeMenu(b) {
   const m = $('shapeMenu'); if (!m.hidden) { m.hidden = true; return; }
   popNear(m, b); [...m.children].forEach(x => x.setAttribute('aria-pressed', x.dataset.s === st.shape));
 }
+function nextStampN() { // carry on after the highest number already on this page
+  let m = 0; for (const i of P().items) if (i.k === 'badge' && i.ns === st.stampStyle) m = Math.max(m, i.n || 0);
+  return m + 1;
+}
+function setStampN(n) { st.stampN = clamp(Math.floor(n) || 1, 1, 999); $('stmNext').value = st.stampN; $('stmNext').title = 'Next: ' + numLabel(st.stampStyle, st.stampN); }
 function setShape(s) { st.shape = s; $('t-shape').innerHTML = icon(s); setTool('shape'); }
 function setTool(t) {
   finishEdit();
@@ -1115,8 +1173,9 @@ function setTool(t) {
   document.querySelectorAll('[data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === t));
   document.querySelectorAll('.grp-btn').forEach(b => b.setAttribute('aria-pressed', 'g-' + GROUP_OF[t] === b.id));
   if (t !== 'select' && t !== 'lasso' && sel.length) { sel = []; buildProps(); }
-  const sk = SIZEKEY[t]; if (sk) { $('size').max = t === 'erase' || t === 'hl' ? 80 : 40; $('size').value = sizes[sk]; $('sizev').textContent = sizes[sk]; }
+  const sk = SIZEKEY[t]; if (sk) { $('size').max = t === 'erase' || t === 'hl' || t === 'stamp' ? 80 : 40; $('size').value = sizes[sk]; $('sizev').textContent = sizes[sk]; }
   if (t === 'text' || t === 'sticky') syncTextBar(null);
+  if (t === 'stamp') setStampN(nextStampN());
   $('shapeMenu').hidden = true; $('tableMenu').hidden = true;
   updCursor(); redraw();
 }
@@ -1287,6 +1346,13 @@ function onDown(e) {
     const k = 1 / zoom;
     if (p[0] >= ZB.x && p[0] <= ZB.x + 64 * k && p[1] >= ZB.y - 18 * k && p[1] <= ZB.y) { drag = { m: 'zb-move', p, o: { x: ZB.x, y: ZB.y } }; return; }
   }
+  if (tool === 'stamp') {
+    commit();
+    const it = stamp({ k: 'badge', n: st.stampN, ns: st.stampStyle, label: numLabel(st.stampStyle, st.stampN), bs: st.stampShape, color: st.color === '#ffffff' ? '#2563eb' : st.color, x: p[0], y: p[1], w: 1, h: 1, rot: 0 });
+    sizeBadge(it, sizes.stamp); it.x = p[0] - it.w / 2; it.y = p[1] - it.h / 2;
+    items.push(it); setStampN(st.stampN + 1); endFast(); redraw(); dirty(); return;
+  }
+  if (tool === 'snip') { drag = { m: 'snip', a: p, b: p }; return; }
   if (tool === 'tape') {
     commit(); const a = p;
     const it = stamp({ k: 'tape', x: a[0], y: a[1], w: 1, h: 1, rot: 0, color: st.color === '#111827' || st.color === '#ffffff' ? '#f59e0b' : st.color, open: false });
@@ -1432,6 +1498,7 @@ function onMove(e) {
       redraw(); buildPropsSoon(); return;
     }
     case 'band': drag.b = p; redraw(); return;
+    case 'snip': drag.b = p; endFast(); redraw(); return;
     case 'zb-move': ZB.x = clamp(drag.o.x + p[0] - drag.p[0], 0, P().w - ZB.w); ZB.y = clamp(drag.o.y + p[1] - drag.p[1], 0, P().h - ZB.h); endFast(); redraw(); return;
   }
 }
@@ -1455,6 +1522,13 @@ function endPointer(e) {
     redraw(); dirty(); return;
   }
   if (d.m === 'erase' || d.m === 'move' || d.m === 'resize' || d.m === 'rot' || d.m === 'gscale') { if (d.c) dirty(); buildProps(); redraw(); return; }
+  if (d.m === 'snip') {
+    redraw();
+    const x0 = Math.min(d.a[0], d.b[0]), y0 = Math.min(d.a[1], d.b[1]), w = Math.abs(d.b[0] - d.a[0]), hh = Math.abs(d.b[1] - d.a[1]);
+    if (w * zoom < 8 || hh * zoom < 8) { toast(t('Drag a box around the part you want to capture.')); return; }
+    openSnip(renderPage(P(), 2, { x: x0, y: y0, w, h: hh }), t('Screenshot of part of the page'));
+    return;
+  }
   if (d.m === 'band') {
     const x0 = Math.min(d.a[0], d.b[0]), x1 = Math.max(d.a[0], d.b[0]), y0 = Math.min(d.a[1], d.b[1]), y1 = Math.max(d.a[1], d.b[1]);
     if ((x1 - x0) * zoom > 3 || (y1 - y0) * zoom > 3) {
@@ -1693,7 +1767,7 @@ function flip(axis) {
 }
 function nudge(dx, dy) { commit(); sel.forEach(i => { if (!i.lock) { i.x += dx; i.y += dy; } }); endFast(); redraw(); }
 function applyColor(c) {
-  const list = sel.filter(i => i.k === 'stroke' || i.k === 'shape' || i.k === 'text' || i.k === 'table' || (i.k === 'image' && i.kind === 'math'));
+  const list = sel.filter(i => i.k === 'stroke' || i.k === 'shape' || i.k === 'text' || i.k === 'table' || i.k === 'badge' || (i.k === 'image' && i.kind === 'math'));
   if (!list.length) return false;
   commit();
   list.forEach(i => { if (i.k === 'image') recolorMath(i, c); else i.color = c; });
@@ -2089,6 +2163,7 @@ function labelOf(it) {
   if (it.k === 'text') return hasBg(it) ? 'Sticky note' : 'Text';
   if (it.k === 'table') return 'Table';
   if (it.k === 'tape') return 'Study tape';
+  if (it.k === 'badge') return 'Number';
   if (it.kind === 'sticker') return 'Sticker';
   return { math: 'Formula', graph: 'Graph', pdf: 'PDF page', photo: 'Picture' }[it.kind] || 'Picture';
 }
@@ -2129,7 +2204,7 @@ function buildProps() {
       row(btn('⤒ Top', () => align('t')), btn('↕ Middle', () => align('m')), btn('Bottom ⤓', () => align('b'))),
       row(btn('Space evenly ↔', () => distribute('h')), btn('Space evenly ↕', () => distribute('v')))));
   }
-  const inks = sel.filter(i => i.k === 'stroke' || i.k === 'shape' || i.k === 'text' || i.k === 'table' || (i.k === 'image' && i.kind === 'math'));
+  const inks = sel.filter(i => i.k === 'stroke' || i.k === 'shape' || i.k === 'text' || i.k === 'table' || i.k === 'badge' || (i.k === 'image' && i.kind === 'math'));
   if (inks.length) {
     const sw = h('div', { class: 'grp', style: 'flex-wrap:wrap' });
     INK.forEach(c => sw.append(h('button', { class: 'sw', type: 'button', style: 'background:' + c[0], title: c[1], 'aria-label': c[1], 'aria-pressed': inks[0].color === c[0], onclick: () => applyColor(c[0]) })));
@@ -2183,7 +2258,18 @@ function buildProps() {
   if (inkSel.length) {
     box.append(sec('Handwriting', row(btn('Convert to text…', convertInk, 'primary', 'Read the selected handwriting and turn it into typed text')),
       row(btn('Tidy handwriting', tidyInk, '', 'Smooth shaky strokes and straighten wobbly lines')),
+      row(btn('Convert maths to formula…', convertMathInk, '', 'Read handwritten maths and turn it into a typed LaTeX formula (runs on your device)')),
       h('p', { class: 'small muted', text: 'Works best with neat, printed handwriting.' })));
+  }
+  const badges = sel.filter(i => i.k === 'badge');
+  if (badges.length) {
+    const b0 = badges[0], lab = h('input', { type: 'text', value: b0.label, maxlength: 12, 'aria-label': 'Number shown' });
+    lab.onchange = () => change(() => badges.forEach(b => { b.label = lab.value.trim() || b.label; sizeBadge(b, b.h); }));
+    box.append(sec('Number',
+      badges.length === 1 ? row(h('label', { class: 'chk' }, 'Shows', lab)) : null,
+      row(select({ circle: 'Circle', square: 'Square', plain: 'Just the number' }, b0.bs || 'circle', v => change(() => badges.forEach(b => { b.bs = v; sizeBadge(b, b.h); })), 'Number shape')),
+      slider('Size', 14, 120, 1, Math.round(b0.h), v => v + 'px', v => badges.forEach(b => sizeBadge(b, v))),
+      h('p', { class: 'small muted', text: 'Pick the Numbering tool (I) and tap to place the next number.' })));
   }
   const tapes = sel.filter(i => i.k === 'tape');
   if (tapes.length) {
@@ -3666,9 +3752,13 @@ function tmTick() {
   }
   $('timerLbl').textContent = (TM.mode === 'break' ? 'Break ' : '') + fmtT(left + 999);
 }
+function openTimerMenu(anchor) {
+  const m = $('timerMenu'); m.hidden = !m.hidden; if (m.hidden) return;
+  const r = anchor.getBoundingClientRect(); m.style.top = (r.bottom + 6) + 'px'; m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + 'px';
+}
 function wireTimer() {
   const m = $('timerMenu'), b = $('timerBtn');
-  b.onclick = e => { e.stopPropagation(); m.hidden = !m.hidden; if (!m.hidden) { const r = b.getBoundingClientRect(); m.style.top = (r.bottom + 6) + 'px'; m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + 'px'; } };
+  b.onclick = e => { e.stopPropagation(); openTimerMenu(b); };
   m.querySelectorAll('[data-tm]').forEach(x => { x.onclick = () => { const [f, br] = x.dataset.tm.split(',').map(Number); TM.focus = f; TM.brk = br; m.hidden = true; tmStart('focus', f); toast('Focus for ' + f + ' minutes. You\'ve got this!'); }; });
   $('tmGo').onclick = () => { const f = clamp(+$('tmCustom').value || 25, 1, 240); TM.focus = f; TM.brk = Math.max(1, Math.round(f / 5)); m.hidden = true; tmStart('focus', f); };
   $('tmStop').onclick = () => { m.hidden = true; tmStop(); };
@@ -3877,7 +3967,7 @@ const TOUR = [
   ['#g-study', 'Study tools', 'Cover answers with study tape, quiz yourself with flashcards, or use the zoom box to write neatly.'],
   ['#exportBtn', 'Save and share', 'Everything saves by itself. From here you can export PDF, Word or PowerPoint, print, or share a view-only link.'],
   ['#cloudBtn', 'Your notes everywhere', 'Sign in with GitHub (free) to save notebooks privately on your own GitHub and open them on any device.'],
-  ['#cmdBtn', 'Find anything', 'Press Ctrl+K and type what you want: “table”, “PDF”, “timer”… Press ? any time for help.']
+  ['#moreBtn', 'More options', 'Page settings, present, focus timer, live sessions, theme and help live here. Tip: press Ctrl+K and type what you want, like “table” or “PDF”.']
 ];
 let tourAt = -1;
 function startTour() { finishEdit(); if ($('dHelp').open) $('dHelp').close(); tourAt = 0; $('tour').hidden = false; showTour(); }
@@ -4093,6 +4183,61 @@ async function exportZip(kind) {
   } catch (e) { toast('Could not make the zip file: ' + (e.message || e)); }
 }
 
+/* ================= handwritten maths to LaTeX (Pix2Text MFR 1.5, MIT licence, runs in the browser) ================= */
+// The model has one decoder file without a cache, and the library's own step-by-step generation mishandles that,
+// so this runs the simple loop itself: read the image once, then predict one symbol at a time from all symbols so far.
+const MATH_MODEL = 'breezedeus/pix2text-mfr-1.5';
+let mathOcr = null;
+async function getMathOcr() {
+  if (mathOcr) return mathOcr;
+  if (!lsGet('np-mathocr-ok') && !confirm('Reading handwritten maths uses an AI model that runs on your device (nothing is uploaded). It is a one-time download of about 120 MB, then it works offline. Best on Wi-Fi. Download now?')) throw Object.assign(new Error('cancelled'), { quiet: true });
+  lsSet('np-mathocr-ok', '1');
+  toast('Downloading the maths reader (one time, about 120 MB)…', null, null, 600000);
+  const T = await import('./vendor/transformers-3.0.2.min.js'); T.env.allowLocalModels = false;
+  const seen = {}, progress_callback = p => { if (p.status === 'progress' && p.total) { seen[p.file] = [p.loaded, p.total]; const v = Object.values(seen); toast('Downloading the maths reader… ' + Math.round(v.reduce((s, x) => s + x[0], 0) / 1e6) + ' of ' + Math.round(v.reduce((s, x) => s + x[1], 0) / 1e6) + ' MB', null, null, 600000); } };
+  // this model keeps its files at the top level, with a single decoder file
+  const realFetch = window.fetch;
+  window.fetch = (u, o) => realFetch(typeof u === 'string' && u.includes('pix2text-mfr') ? u.replace('/onnx/', '/').replace('decoder_model_merged', 'decoder_model') : u, o);
+  try {
+    const [model, processor, tokenizer] = await Promise.all([
+      T.VisionEncoderDecoderModel.from_pretrained(MATH_MODEL, { dtype: 'fp32', progress_callback }),
+      T.AutoProcessor.from_pretrained(MATH_MODEL), T.AutoTokenizer.from_pretrained(MATH_MODEL)
+    ]);
+    const cfg = model.config;
+    mathOcr = { T, processor, tokenizer, enc: model.sessions.model || model.sessions.encoder_model, dec: model.sessions.decoder_model_merged,
+      start: cfg.decoder_start_token_id ?? (cfg.decoder && cfg.decoder.decoder_start_token_id) ?? 1, eos: cfg.eos_token_id ?? (cfg.decoder && cfg.decoder.eos_token_id) ?? 2 };
+  } finally { window.fetch = realFetch; }
+  return mathOcr;
+}
+async function readMath(canvas) {
+  const { T, processor, tokenizer, enc, dec, start, eos } = await getMathOcr();
+  const { pixel_values } = await processor(await T.RawImage.fromURL(canvas.toDataURL('image/png')));
+  const hidden = (await enc.run({ pixel_values: pixel_values.ort_tensor })).last_hidden_state;
+  const ids = [start];
+  for (let step = 0; step < 200; step++) {
+    const input_ids = new T.Tensor('int64', BigInt64Array.from(ids.map(BigInt)), [1, ids.length]);
+    const logits = (await dec.run({ input_ids: input_ids.ort_tensor, encoder_hidden_states: hidden })).logits;
+    const V = logits.dims[2], d = logits.data, off = (ids.length - 1) * V;
+    let best = 0; for (let v = 1; v < V; v++) if (d[off + v] > d[off + best]) best = v;
+    if (best === eos) break;
+    ids.push(best);
+  }
+  // the model spaces every symbol ("x ^ { 2 }"); keep only the spaces LaTeX needs (after a command before a letter)
+  return tokenizer.decode(ids, { skip_special_tokens: true }).trim()
+    .replace(/(\\[a-zA-Z]+) (?=[a-zA-Z])/g, '$1\u0000').replace(/ /g, '').replace(/\u0000/g, ' ');
+}
+async function convertMathInk() {
+  const strokes = sel.filter(i => i.k === 'stroke' && !i.erase && !i.hl);
+  if (!strokes.length) { toast('Select some handwritten maths first.'); return; }
+  try {
+    await getMathOcr();
+    toast('Reading the maths…', null, null, 60000); await tick();
+    const tex = await readMath(inkCanvas(strokes)); $('toast').hidden = true;
+    if (!tex) { toast('No maths could be read. Try writing a little larger and neater.'); return; }
+    openMath(null); $('fx').value = tex; mathCtx.replace = strokes; $('dMathT').textContent = t('Check the formula'); mathPreview();
+  } catch (e) { if (!e.quiet) toast('The maths reader could not run here: ' + (e.message || e)); }
+}
+
 /* ================= AI background remover (BRIA RMBG-1.4, runs in the browser) ================= */
 // Model licence: BRIA RMBG-1.4, free for non-commercial use. The app is free and non-commercial.
 let bgModel = null;
@@ -4193,6 +4338,36 @@ async function exportDocx() {
   } catch (e) { toast('Could not make the Word document: ' + (e.message || e)); }
 }
 
+/* ================= screenshots ================= */
+let snipCanvas = null;
+function openSnip(c, title) {
+  snipCanvas = c; $('snipImg').src = c.toDataURL('image/png'); $('snipT').textContent = title || t('Screenshot');
+  $('snipCopy').hidden = !(navigator.clipboard && window.ClipboardItem);
+  $('dSnip').showModal();
+}
+$('snipCopy').onclick = async () => {
+  try {
+    const blob = await new Promise(r => snipCanvas.toBlob(r, 'image/png'));
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    toast(t('Copied. Paste it anywhere with Ctrl+V.')); $('dSnip').close();
+  } catch (_) { toast(t('Copying was blocked by the browser. Use Save as picture instead.')); }
+};
+$('snipSave').onclick = () => { snipCanvas.toBlob(b => download(b, safeName($('bookname').value) + ' screenshot.png'), 'image/png'); $('dSnip').close(); };
+$('snipAdd').onclick = () => { $('dSnip').close(); addImageSrc(snipCanvas.toDataURL('image/png')); };
+async function captureScreen() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) { toast(t('This browser cannot capture the screen. Try Chrome or Edge on a computer.')); return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false }); } catch (_) { return; } // they cancelled
+  try {
+    const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.srcObject = stream;
+    await v.play(); await new Promise(r => setTimeout(r, 350)); // let the first real frame arrive
+    const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
+    c.getContext('2d').drawImage(v, 0, 0);
+    openSnip(c, t('Screen capture'));
+  } catch (_) { toast(t('The screen could not be captured.')); }
+  finally { stream.getTracks().forEach(tr => tr.stop()); }
+}
+
 /* ================= present mode ================= */
 function enterPresent() {
   finishEdit();
@@ -4246,7 +4421,7 @@ document.addEventListener('keydown', e => {
   if (k === ']') { order('fwd'); return; }
   if (k === '?') { $('dHelp').showModal(); return; }
   if (k === 'Enter' && sel.length === 1 && sel[0].k === 'text') { e.preventDefault(); openText({ item: sel[0] }); return; }
-  const map = { v: 'select', q: 'lasso', h: 'hand', p: 'pen', b: 'brush', m: 'hl', e: 'erase', k: 'laser', t: 'text', n: 'sticky', u: 'tape' };
+  const map = { v: 'select', q: 'lasso', h: 'hand', p: 'pen', b: 'brush', m: 'hl', e: 'erase', k: 'laser', t: 'text', n: 'sticky', u: 'tape', i: 'stamp', x: 'snip' };
   if (map[lk]) { setTool(map[lk]); return; }
   const shp = { s: st.shape, l: 'line', a: 'arrow', r: 'rect', o: 'ellipse' };
   if (shp[lk]) { setShape(shp[lk]); return; }
@@ -4265,7 +4440,8 @@ const ACTIONS = {
   dictate: () => toggleDictate(),
   speak: () => toggleSpeak(),
   zoombox: () => zoomToggle(),
-  study: () => openStudy()
+  study: () => openStudy(),
+  screen: () => captureScreen()
 };
 function buildStyleBar() {
   const box = $('colors');
@@ -4335,7 +4511,25 @@ function wire() {
     const a = e.target.closest('[data-act]'); if (!a) return; em.hidden = true; eb.setAttribute('aria-expanded', 'false');
     ({ pdf1: () => exportPdf(false), pdfall: () => exportPdf(true), png: exportPng, print: printAll, share: openShare, pptx: exportPptx, docx: exportDocx, md: () => exportZip('md'), imgzip: () => exportZip('img'), savefile: saveBookFile, openfile: () => $('fBook').click(), importpdf: () => $('fPdf').click(), importimgpages: () => $('fImgPages').click() })[a.dataset.act]();
   };
+  // "More" menu: less-used actions, so the top bar fits without scrolling
+  const mm = $('moreMenu'), mb = $('moreBtn');
+  mb.onclick = e => {
+    e.stopPropagation(); const open = mm.hidden; mm.hidden = !open; mb.setAttribute('aria-expanded', open);
+    if (open) { const r = mb.getBoundingClientRect(); mm.style.top = (r.bottom + 6) + 'px'; mm.style.left = Math.max(8, Math.min(r.right - mm.offsetWidth, innerWidth - mm.offsetWidth - 8)) + 'px'; }
+  };
+  mm.addEventListener('click', e => { if (e.target.closest('button')) { mm.hidden = true; mb.setAttribute('aria-expanded', 'false'); } });
+  $('moreTimer').onclick = () => setTimeout(() => openTimerMenu(mb), 0);
+  $('moreLive').onclick = () => $('liveBtn').click();
+
+/* ================= numbering tool bar ================= */
+$('stmStyle').value = st.stampStyle; $('stmShape').value = st.stampShape;
+$('stmStyle').onchange = () => { st.stampStyle = $('stmStyle').value; lsSet('np-stmstyle', st.stampStyle); setStampN(nextStampN()); };
+$('stmShape').onchange = () => { st.stampShape = $('stmShape').value; lsSet('np-stmshape', st.stampShape); };
+$('stmNext').onchange = () => setStampN(+$('stmNext').value);
+$('stmReset').onclick = () => { setStampN(1); toast(t('The next tap places number 1.')); };
+
   document.addEventListener('pointerdown', e => {
+    if (!mm.hidden && !e.target.closest('#moreMenu,#moreBtn')) { mm.hidden = true; mb.setAttribute('aria-expanded', 'false'); }
     if (!em.hidden && !e.target.closest('.menuwrap')) { em.hidden = true; eb.setAttribute('aria-expanded', 'false'); }
     if (!$('shapeMenu').hidden && !e.target.closest('#shapeMenu,#t-shape')) $('shapeMenu').hidden = true;
     if (!$('tableMenu').hidden && !e.target.closest('#tableMenu,#t-table')) $('tableMenu').hidden = true;
@@ -4400,9 +4594,9 @@ function wire() {
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { endFast(); redraw(); });
 }
 function applyTheme() {
-  const t = lsGet('np-theme') || 'auto';
-  if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t);
-  const b = $('theme'); if (b) { b.innerHTML = icon(t === 'dark' ? 'moon' : t === 'light' ? 'sun' : 'auto'); b.title = 'Theme: ' + t + ' (click to change)'; }
+  const th = lsGet('np-theme') || 'auto';
+  if (th === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', th);
+  const b = $('theme'); if (b) { b.innerHTML = icon(th === 'dark' ? 'moon' : th === 'light' ? 'sun' : 'auto') + '<span>' + t('Theme') + ': ' + t({ auto: 'Automatic', light: 'Light', dark: 'Dark' }[th]) + '</span>'; }
 }
 
 /* ================= start ================= */

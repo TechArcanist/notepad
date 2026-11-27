@@ -3,7 +3,7 @@
 const TOOLS = [['select', 'Select, move, resize, rotate (V)'], ['lasso', 'Lasso: draw around things to select them (Q)'], ['hand', 'Pan the page (H, or hold Space)'], '|',
   ['pen', 'Pen (P)'], ['brush', 'Fountain pen: thicker when slow (B)'], ['hl', 'Highlighter (M)'], ['erase', 'Eraser (E)'], '|',
   ['shape', 'Shapes and lines (S)'], ['text', 'Text: click and type (T)'], ['sticky', 'Sticky note (N)'], '|',
-  { group: 'insert', icon: 'image', label: 'Insert', title: 'Insert: pictures, camera, paste, table, stickers, formula, graph', items: [['@image', 'Pictures from your device'], ['@camera', 'Take a photo (straightens like a scanner)'], ['@paste', 'Paste', 'Ctrl+V'], ['@table', 'Table'], ['@sticker', 'Stickers and symbols'], ['@formula', 'Formula / equation', 'F'], ['@graph', 'Graph plotter', 'G']] },
+  { group: 'insert', icon: 'image', label: 'Insert', title: 'Insert: pictures, camera, paste, table, stickers, formula, graph', items: [['@image', 'Pictures from your device'], ['@camera', 'Take a photo (straightens like a scanner)'], ['@paste', 'Paste', 'Ctrl+V'], ['@table', 'Table'], ['@sticker', 'Stickers and symbols'], ['stamp', 'Numbering: tap to place 1, 2, 3…', 'I'], ['@formula', 'Formula / equation', 'F'], ['@graph', 'Graph plotter', 'G'], ['snip', 'Screenshot part of the page', 'X'], ['@screen', 'Capture your screen or a window']] },
   { group: 'study', icon: 'study', label: 'Study', title: 'Study: tape, flashcards, zoom writing box, laser pointer', items: [['tape', 'Study tape: cover and reveal', 'U'], ['@study', 'Quiz me with flashcards'], ['@zoombox', 'Zoom writing box'], ['laser', 'Laser pointer', 'K']] },
   { group: 'voice', icon: 'audio', label: 'Voice', title: 'Voice: record audio, voice typing, read aloud', items: [['@audio', 'Record audio notes'], ['@dictate', 'Voice typing'], ['@speak', 'Read typed text aloud']] }];
 const GROUP_OF = {};
@@ -61,6 +61,11 @@ function toggleShapeMenu(b) {
   const m = $('shapeMenu'); if (!m.hidden) { m.hidden = true; return; }
   popNear(m, b); [...m.children].forEach(x => x.setAttribute('aria-pressed', x.dataset.s === st.shape));
 }
+function nextStampN() { // carry on after the highest number already on this page
+  let m = 0; for (const i of P().items) if (i.k === 'badge' && i.ns === st.stampStyle) m = Math.max(m, i.n || 0);
+  return m + 1;
+}
+function setStampN(n) { st.stampN = clamp(Math.floor(n) || 1, 1, 999); $('stmNext').value = st.stampN; $('stmNext').title = 'Next: ' + numLabel(st.stampStyle, st.stampN); }
 function setShape(s) { st.shape = s; $('t-shape').innerHTML = icon(s); setTool('shape'); }
 function setTool(t) {
   finishEdit();
@@ -69,8 +74,9 @@ function setTool(t) {
   document.querySelectorAll('[data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === t));
   document.querySelectorAll('.grp-btn').forEach(b => b.setAttribute('aria-pressed', 'g-' + GROUP_OF[t] === b.id));
   if (t !== 'select' && t !== 'lasso' && sel.length) { sel = []; buildProps(); }
-  const sk = SIZEKEY[t]; if (sk) { $('size').max = t === 'erase' || t === 'hl' ? 80 : 40; $('size').value = sizes[sk]; $('sizev').textContent = sizes[sk]; }
+  const sk = SIZEKEY[t]; if (sk) { $('size').max = t === 'erase' || t === 'hl' || t === 'stamp' ? 80 : 40; $('size').value = sizes[sk]; $('sizev').textContent = sizes[sk]; }
   if (t === 'text' || t === 'sticky') syncTextBar(null);
+  if (t === 'stamp') setStampN(nextStampN());
   $('shapeMenu').hidden = true; $('tableMenu').hidden = true;
   updCursor(); redraw();
 }
@@ -241,6 +247,13 @@ function onDown(e) {
     const k = 1 / zoom;
     if (p[0] >= ZB.x && p[0] <= ZB.x + 64 * k && p[1] >= ZB.y - 18 * k && p[1] <= ZB.y) { drag = { m: 'zb-move', p, o: { x: ZB.x, y: ZB.y } }; return; }
   }
+  if (tool === 'stamp') {
+    commit();
+    const it = stamp({ k: 'badge', n: st.stampN, ns: st.stampStyle, label: numLabel(st.stampStyle, st.stampN), bs: st.stampShape, color: st.color === '#ffffff' ? '#2563eb' : st.color, x: p[0], y: p[1], w: 1, h: 1, rot: 0 });
+    sizeBadge(it, sizes.stamp); it.x = p[0] - it.w / 2; it.y = p[1] - it.h / 2;
+    items.push(it); setStampN(st.stampN + 1); endFast(); redraw(); dirty(); return;
+  }
+  if (tool === 'snip') { drag = { m: 'snip', a: p, b: p }; return; }
   if (tool === 'tape') {
     commit(); const a = p;
     const it = stamp({ k: 'tape', x: a[0], y: a[1], w: 1, h: 1, rot: 0, color: st.color === '#111827' || st.color === '#ffffff' ? '#f59e0b' : st.color, open: false });
@@ -386,6 +399,7 @@ function onMove(e) {
       redraw(); buildPropsSoon(); return;
     }
     case 'band': drag.b = p; redraw(); return;
+    case 'snip': drag.b = p; endFast(); redraw(); return;
     case 'zb-move': ZB.x = clamp(drag.o.x + p[0] - drag.p[0], 0, P().w - ZB.w); ZB.y = clamp(drag.o.y + p[1] - drag.p[1], 0, P().h - ZB.h); endFast(); redraw(); return;
   }
 }
@@ -409,6 +423,13 @@ function endPointer(e) {
     redraw(); dirty(); return;
   }
   if (d.m === 'erase' || d.m === 'move' || d.m === 'resize' || d.m === 'rot' || d.m === 'gscale') { if (d.c) dirty(); buildProps(); redraw(); return; }
+  if (d.m === 'snip') {
+    redraw();
+    const x0 = Math.min(d.a[0], d.b[0]), y0 = Math.min(d.a[1], d.b[1]), w = Math.abs(d.b[0] - d.a[0]), hh = Math.abs(d.b[1] - d.a[1]);
+    if (w * zoom < 8 || hh * zoom < 8) { toast(t('Drag a box around the part you want to capture.')); return; }
+    openSnip(renderPage(P(), 2, { x: x0, y: y0, w, h: hh }), t('Screenshot of part of the page'));
+    return;
+  }
   if (d.m === 'band') {
     const x0 = Math.min(d.a[0], d.b[0]), x1 = Math.max(d.a[0], d.b[0]), y0 = Math.min(d.a[1], d.b[1]), y1 = Math.max(d.a[1], d.b[1]);
     if ((x1 - x0) * zoom > 3 || (y1 - y0) * zoom > 3) {

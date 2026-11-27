@@ -24,6 +24,7 @@ function labelOf(it) {
   if (it.k === 'text') return hasBg(it) ? 'Sticky note' : 'Text';
   if (it.k === 'table') return 'Table';
   if (it.k === 'tape') return 'Study tape';
+  if (it.k === 'badge') return 'Number';
   if (it.kind === 'sticker') return 'Sticker';
   return { math: 'Formula', graph: 'Graph', pdf: 'PDF page', photo: 'Picture' }[it.kind] || 'Picture';
 }
@@ -64,7 +65,7 @@ function buildProps() {
       row(btn('⤒ Top', () => align('t')), btn('↕ Middle', () => align('m')), btn('Bottom ⤓', () => align('b'))),
       row(btn('Space evenly ↔', () => distribute('h')), btn('Space evenly ↕', () => distribute('v')))));
   }
-  const inks = sel.filter(i => i.k === 'stroke' || i.k === 'shape' || i.k === 'text' || i.k === 'table' || (i.k === 'image' && i.kind === 'math'));
+  const inks = sel.filter(i => i.k === 'stroke' || i.k === 'shape' || i.k === 'text' || i.k === 'table' || i.k === 'badge' || (i.k === 'image' && i.kind === 'math'));
   if (inks.length) {
     const sw = h('div', { class: 'grp', style: 'flex-wrap:wrap' });
     INK.forEach(c => sw.append(h('button', { class: 'sw', type: 'button', style: 'background:' + c[0], title: c[1], 'aria-label': c[1], 'aria-pressed': inks[0].color === c[0], onclick: () => applyColor(c[0]) })));
@@ -118,7 +119,18 @@ function buildProps() {
   if (inkSel.length) {
     box.append(sec('Handwriting', row(btn('Convert to text…', convertInk, 'primary', 'Read the selected handwriting and turn it into typed text')),
       row(btn('Tidy handwriting', tidyInk, '', 'Smooth shaky strokes and straighten wobbly lines')),
+      row(btn('Convert maths to formula…', convertMathInk, '', 'Read handwritten maths and turn it into a typed LaTeX formula (runs on your device)')),
       h('p', { class: 'small muted', text: 'Works best with neat, printed handwriting.' })));
+  }
+  const badges = sel.filter(i => i.k === 'badge');
+  if (badges.length) {
+    const b0 = badges[0], lab = h('input', { type: 'text', value: b0.label, maxlength: 12, 'aria-label': 'Number shown' });
+    lab.onchange = () => change(() => badges.forEach(b => { b.label = lab.value.trim() || b.label; sizeBadge(b, b.h); }));
+    box.append(sec('Number',
+      badges.length === 1 ? row(h('label', { class: 'chk' }, 'Shows', lab)) : null,
+      row(select({ circle: 'Circle', square: 'Square', plain: 'Just the number' }, b0.bs || 'circle', v => change(() => badges.forEach(b => { b.bs = v; sizeBadge(b, b.h); })), 'Number shape')),
+      slider('Size', 14, 120, 1, Math.round(b0.h), v => v + 'px', v => badges.forEach(b => sizeBadge(b, v))),
+      h('p', { class: 'small muted', text: 'Pick the Numbering tool (I) and tap to place the next number.' })));
   }
   const tapes = sel.filter(i => i.k === 'tape');
   if (tapes.length) {

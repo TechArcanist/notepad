@@ -121,9 +121,13 @@ function tmTick() {
   }
   $('timerLbl').textContent = (TM.mode === 'break' ? 'Break ' : '') + fmtT(left + 999);
 }
+function openTimerMenu(anchor) {
+  const m = $('timerMenu'); m.hidden = !m.hidden; if (m.hidden) return;
+  const r = anchor.getBoundingClientRect(); m.style.top = (r.bottom + 6) + 'px'; m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + 'px';
+}
 function wireTimer() {
   const m = $('timerMenu'), b = $('timerBtn');
-  b.onclick = e => { e.stopPropagation(); m.hidden = !m.hidden; if (!m.hidden) { const r = b.getBoundingClientRect(); m.style.top = (r.bottom + 6) + 'px'; m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + 'px'; } };
+  b.onclick = e => { e.stopPropagation(); openTimerMenu(b); };
   m.querySelectorAll('[data-tm]').forEach(x => { x.onclick = () => { const [f, br] = x.dataset.tm.split(',').map(Number); TM.focus = f; TM.brk = br; m.hidden = true; tmStart('focus', f); toast('Focus for ' + f + ' minutes. You\'ve got this!'); }; });
   $('tmGo').onclick = () => { const f = clamp(+$('tmCustom').value || 25, 1, 240); TM.focus = f; TM.brk = Math.max(1, Math.round(f / 5)); m.hidden = true; tmStart('focus', f); };
   $('tmStop').onclick = () => { m.hidden = true; tmStop(); };
@@ -332,7 +336,7 @@ const TOUR = [
   ['#g-study', 'Study tools', 'Cover answers with study tape, quiz yourself with flashcards, or use the zoom box to write neatly.'],
   ['#exportBtn', 'Save and share', 'Everything saves by itself. From here you can export PDF, Word or PowerPoint, print, or share a view-only link.'],
   ['#cloudBtn', 'Your notes everywhere', 'Sign in with GitHub (free) to save notebooks privately on your own GitHub and open them on any device.'],
-  ['#cmdBtn', 'Find anything', 'Press Ctrl+K and type what you want: “table”, “PDF”, “timer”… Press ? any time for help.']
+  ['#moreBtn', 'More options', 'Page settings, present, focus timer, live sessions, theme and help live here. Tip: press Ctrl+K and type what you want, like “table” or “PDF”.']
 ];
 let tourAt = -1;
 function startTour() { finishEdit(); if ($('dHelp').open) $('dHelp').close(); tourAt = 0; $('tour').hidden = false; showTour(); }
@@ -548,6 +552,61 @@ async function exportZip(kind) {
   } catch (e) { toast('Could not make the zip file: ' + (e.message || e)); }
 }
 
+/* ================= handwritten maths to LaTeX (Pix2Text MFR 1.5, MIT licence, runs in the browser) ================= */
+// The model has one decoder file without a cache, and the library's own step-by-step generation mishandles that,
+// so this runs the simple loop itself: read the image once, then predict one symbol at a time from all symbols so far.
+const MATH_MODEL = 'breezedeus/pix2text-mfr-1.5';
+let mathOcr = null;
+async function getMathOcr() {
+  if (mathOcr) return mathOcr;
+  if (!lsGet('np-mathocr-ok') && !confirm('Reading handwritten maths uses an AI model that runs on your device (nothing is uploaded). It is a one-time download of about 120 MB, then it works offline. Best on Wi-Fi. Download now?')) throw Object.assign(new Error('cancelled'), { quiet: true });
+  lsSet('np-mathocr-ok', '1');
+  toast('Downloading the maths reader (one time, about 120 MB)…', null, null, 600000);
+  const T = await import('./vendor/transformers-3.0.2.min.js'); T.env.allowLocalModels = false;
+  const seen = {}, progress_callback = p => { if (p.status === 'progress' && p.total) { seen[p.file] = [p.loaded, p.total]; const v = Object.values(seen); toast('Downloading the maths reader… ' + Math.round(v.reduce((s, x) => s + x[0], 0) / 1e6) + ' of ' + Math.round(v.reduce((s, x) => s + x[1], 0) / 1e6) + ' MB', null, null, 600000); } };
+  // this model keeps its files at the top level, with a single decoder file
+  const realFetch = window.fetch;
+  window.fetch = (u, o) => realFetch(typeof u === 'string' && u.includes('pix2text-mfr') ? u.replace('/onnx/', '/').replace('decoder_model_merged', 'decoder_model') : u, o);
+  try {
+    const [model, processor, tokenizer] = await Promise.all([
+      T.VisionEncoderDecoderModel.from_pretrained(MATH_MODEL, { dtype: 'fp32', progress_callback }),
+      T.AutoProcessor.from_pretrained(MATH_MODEL), T.AutoTokenizer.from_pretrained(MATH_MODEL)
+    ]);
+    const cfg = model.config;
+    mathOcr = { T, processor, tokenizer, enc: model.sessions.model || model.sessions.encoder_model, dec: model.sessions.decoder_model_merged,
+      start: cfg.decoder_start_token_id ?? (cfg.decoder && cfg.decoder.decoder_start_token_id) ?? 1, eos: cfg.eos_token_id ?? (cfg.decoder && cfg.decoder.eos_token_id) ?? 2 };
+  } finally { window.fetch = realFetch; }
+  return mathOcr;
+}
+async function readMath(canvas) {
+  const { T, processor, tokenizer, enc, dec, start, eos } = await getMathOcr();
+  const { pixel_values } = await processor(await T.RawImage.fromURL(canvas.toDataURL('image/png')));
+  const hidden = (await enc.run({ pixel_values: pixel_values.ort_tensor })).last_hidden_state;
+  const ids = [start];
+  for (let step = 0; step < 200; step++) {
+    const input_ids = new T.Tensor('int64', BigInt64Array.from(ids.map(BigInt)), [1, ids.length]);
+    const logits = (await dec.run({ input_ids: input_ids.ort_tensor, encoder_hidden_states: hidden })).logits;
+    const V = logits.dims[2], d = logits.data, off = (ids.length - 1) * V;
+    let best = 0; for (let v = 1; v < V; v++) if (d[off + v] > d[off + best]) best = v;
+    if (best === eos) break;
+    ids.push(best);
+  }
+  // the model spaces every symbol ("x ^ { 2 }"); keep only the spaces LaTeX needs (after a command before a letter)
+  return tokenizer.decode(ids, { skip_special_tokens: true }).trim()
+    .replace(/(\\[a-zA-Z]+) (?=[a-zA-Z])/g, '$1\u0000').replace(/ /g, '').replace(/\u0000/g, ' ');
+}
+async function convertMathInk() {
+  const strokes = sel.filter(i => i.k === 'stroke' && !i.erase && !i.hl);
+  if (!strokes.length) { toast('Select some handwritten maths first.'); return; }
+  try {
+    await getMathOcr();
+    toast('Reading the maths…', null, null, 60000); await tick();
+    const tex = await readMath(inkCanvas(strokes)); $('toast').hidden = true;
+    if (!tex) { toast('No maths could be read. Try writing a little larger and neater.'); return; }
+    openMath(null); $('fx').value = tex; mathCtx.replace = strokes; $('dMathT').textContent = t('Check the formula'); mathPreview();
+  } catch (e) { if (!e.quiet) toast('The maths reader could not run here: ' + (e.message || e)); }
+}
+
 /* ================= AI background remover (BRIA RMBG-1.4, runs in the browser) ================= */
 // Model licence: BRIA RMBG-1.4, free for non-commercial use. The app is free and non-commercial.
 let bgModel = null;
@@ -646,4 +705,34 @@ async function exportDocx() {
     download(await D.Packer.toBlob(doc), safeName(book.name) + '.docx');
     toast('Word document saved: each page as a picture, with typed text you can edit.');
   } catch (e) { toast('Could not make the Word document: ' + (e.message || e)); }
+}
+
+/* ================= screenshots ================= */
+let snipCanvas = null;
+function openSnip(c, title) {
+  snipCanvas = c; $('snipImg').src = c.toDataURL('image/png'); $('snipT').textContent = title || t('Screenshot');
+  $('snipCopy').hidden = !(navigator.clipboard && window.ClipboardItem);
+  $('dSnip').showModal();
+}
+$('snipCopy').onclick = async () => {
+  try {
+    const blob = await new Promise(r => snipCanvas.toBlob(r, 'image/png'));
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    toast(t('Copied. Paste it anywhere with Ctrl+V.')); $('dSnip').close();
+  } catch (_) { toast(t('Copying was blocked by the browser. Use Save as picture instead.')); }
+};
+$('snipSave').onclick = () => { snipCanvas.toBlob(b => download(b, safeName($('bookname').value) + ' screenshot.png'), 'image/png'); $('dSnip').close(); };
+$('snipAdd').onclick = () => { $('dSnip').close(); addImageSrc(snipCanvas.toDataURL('image/png')); };
+async function captureScreen() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) { toast(t('This browser cannot capture the screen. Try Chrome or Edge on a computer.')); return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false }); } catch (_) { return; } // they cancelled
+  try {
+    const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.srcObject = stream;
+    await v.play(); await new Promise(r => setTimeout(r, 350)); // let the first real frame arrive
+    const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
+    c.getContext('2d').drawImage(v, 0, 0);
+    openSnip(c, t('Screen capture'));
+  } catch (_) { toast(t('The screen could not be captured.')); }
+  finally { stream.getTracks().forEach(tr => tr.stop()); }
 }

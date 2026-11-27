@@ -38,9 +38,20 @@ code{background:var(--hover);border-radius:4px;padding:0 4px;font-size:.92em}
 svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block;flex:none}
 
 /* bars */
-.top,.stylebar{display:flex;align-items:center;gap:6px 10px;padding:6px 10px;background:var(--bar);border-bottom:1px solid var(--line);
-  overflow-x:auto;scrollbar-width:thin;flex:none}
+/* Top bars never scroll sideways: on narrower windows labels shorten, then items wrap onto a second line. */
+.top,.stylebar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding:6px 10px;background:var(--bar);border-bottom:1px solid var(--line);flex:none;min-width:0}
 .top{gap:6px 8px}
+.top .grp{gap:2px}
+.stylebar{row-gap:6px}
+.stylebar .sp{flex:1 1 0;min-width:0}
+#timerBtn:not(.run):not(.brk){display:none} /* the timer and live buttons show only while running */
+#liveBtn:not(.on){display:none}
+.more-menu{min-width:300px}
+.menu.more-menu button{display:flex;align-items:center;gap:10px}
+.more-menu button>span:first-child{flex:none;display:inline-flex}
+.more-menu kbd{margin-left:auto;font:12px/1 inherit;color:var(--muted)}
+@media (max-width:1360px){ .top .lbl{display:none} .top #exportBtn .lbl{display:inline} #bookname{width:130px} }
+@media (max-width:1100px){ #saved{display:none} .top #exportBtn .lbl{display:none} .stylebar .sizegrp input[type=range],.stylebar .only-ink input[type=range]{width:72px} }
 .grp{display:flex;align-items:center;gap:4px;flex:none}
 .sp{flex:1}
 .brand{display:flex;align-items:center;gap:8px;flex:none}
@@ -71,7 +82,9 @@ button:disabled{opacity:.38;cursor:default;background:transparent}
   background:conic-gradient(red,#ff0,lime,cyan,blue,#f0f,red);color:#fff;cursor:pointer;flex:none}
 .cc input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
 .cc svg.i{width:16px;height:16px;filter:drop-shadow(0 0 1px #000)}
-.only-shape,.only-erase,.only-ink,.only-pen,.only-text,.sizegrp{display:none}
+.only-shape,.only-erase,.only-ink,.only-pen,.only-text,.only-stamp,.sizegrp{display:none}
+body.t-stamp .only-stamp,body.t-stamp .sizegrp{display:flex}
+#stmNext{width:64px}
 body.t-shape .only-shape,body.t-erase .only-erase,body.t-pen .only-pen,body.t-brush .only-pen,body.t-text .only-text,body.t-sticky .only-text{display:flex}
 body.t-pen .only-ink,body.t-brush .only-ink,body.t-shape .only-ink{display:flex}
 body.t-pen .sizegrp,body.t-brush .sizegrp,body.t-hl .sizegrp,body.t-erase .sizegrp,body.t-shape .sizegrp{display:flex}
@@ -315,5 +328,10 @@ dialog.cmd{width:min(560px,94vw);padding:12px;align-self:start;margin-top:12vh}
   .gcols,.helpcols{grid-template-columns:1fr}
   #wrap{padding:10px 8px 30px}
   #abar{left:8px;right:8px;bottom:8px}
+  /* phones: one row each that you swipe sideways, so the page keeps most of the screen */
+  .top,.stylebar{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .top::-webkit-scrollbar,.stylebar::-webkit-scrollbar{display:none}
+  .top>*,.stylebar>*,.stylebar .grp{flex:none}
+  .stylebar .sp{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}

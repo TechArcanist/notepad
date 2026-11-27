@@ -17,6 +17,7 @@ test('main screen has no serious accessibility problems', async ({ page }) => {
 test('dialogs have no serious accessibility problems', async ({ page }) => {
   await openApp(page);
   for (const open of ['#help', '#pagecfg', '#books', '#searchBtn']) {
+    if (open === '#help' || open === '#pagecfg') await page.locator('#moreBtn').click(); // these live in the More menu
     await page.locator(open).click();
     await page.waitForTimeout(200);
     expect(await scan(page), 'dialog opened by ' + open).toEqual([]);

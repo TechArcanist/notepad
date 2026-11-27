@@ -51,7 +51,7 @@ document.addEventListener('keydown', e => {
   if (k === ']') { order('fwd'); return; }
   if (k === '?') { $('dHelp').showModal(); return; }
   if (k === 'Enter' && sel.length === 1 && sel[0].k === 'text') { e.preventDefault(); openText({ item: sel[0] }); return; }
-  const map = { v: 'select', q: 'lasso', h: 'hand', p: 'pen', b: 'brush', m: 'hl', e: 'erase', k: 'laser', t: 'text', n: 'sticky', u: 'tape' };
+  const map = { v: 'select', q: 'lasso', h: 'hand', p: 'pen', b: 'brush', m: 'hl', e: 'erase', k: 'laser', t: 'text', n: 'sticky', u: 'tape', i: 'stamp', x: 'snip' };
   if (map[lk]) { setTool(map[lk]); return; }
   const shp = { s: st.shape, l: 'line', a: 'arrow', r: 'rect', o: 'ellipse' };
   if (shp[lk]) { setShape(shp[lk]); return; }
@@ -70,7 +70,8 @@ const ACTIONS = {
   dictate: () => toggleDictate(),
   speak: () => toggleSpeak(),
   zoombox: () => zoomToggle(),
-  study: () => openStudy()
+  study: () => openStudy(),
+  screen: () => captureScreen()
 };
 function buildStyleBar() {
   const box = $('colors');
@@ -140,7 +141,25 @@ function wire() {
     const a = e.target.closest('[data-act]'); if (!a) return; em.hidden = true; eb.setAttribute('aria-expanded', 'false');
     ({ pdf1: () => exportPdf(false), pdfall: () => exportPdf(true), png: exportPng, print: printAll, share: openShare, pptx: exportPptx, docx: exportDocx, md: () => exportZip('md'), imgzip: () => exportZip('img'), savefile: saveBookFile, openfile: () => $('fBook').click(), importpdf: () => $('fPdf').click(), importimgpages: () => $('fImgPages').click() })[a.dataset.act]();
   };
+  // "More" menu: less-used actions, so the top bar fits without scrolling
+  const mm = $('moreMenu'), mb = $('moreBtn');
+  mb.onclick = e => {
+    e.stopPropagation(); const open = mm.hidden; mm.hidden = !open; mb.setAttribute('aria-expanded', open);
+    if (open) { const r = mb.getBoundingClientRect(); mm.style.top = (r.bottom + 6) + 'px'; mm.style.left = Math.max(8, Math.min(r.right - mm.offsetWidth, innerWidth - mm.offsetWidth - 8)) + 'px'; }
+  };
+  mm.addEventListener('click', e => { if (e.target.closest('button')) { mm.hidden = true; mb.setAttribute('aria-expanded', 'false'); } });
+  $('moreTimer').onclick = () => setTimeout(() => openTimerMenu(mb), 0);
+  $('moreLive').onclick = () => $('liveBtn').click();
+
+/* ================= numbering tool bar ================= */
+$('stmStyle').value = st.stampStyle; $('stmShape').value = st.stampShape;
+$('stmStyle').onchange = () => { st.stampStyle = $('stmStyle').value; lsSet('np-stmstyle', st.stampStyle); setStampN(nextStampN()); };
+$('stmShape').onchange = () => { st.stampShape = $('stmShape').value; lsSet('np-stmshape', st.stampShape); };
+$('stmNext').onchange = () => setStampN(+$('stmNext').value);
+$('stmReset').onclick = () => { setStampN(1); toast(t('The next tap places number 1.')); };
+
   document.addEventListener('pointerdown', e => {
+    if (!mm.hidden && !e.target.closest('#moreMenu,#moreBtn')) { mm.hidden = true; mb.setAttribute('aria-expanded', 'false'); }
     if (!em.hidden && !e.target.closest('.menuwrap')) { em.hidden = true; eb.setAttribute('aria-expanded', 'false'); }
     if (!$('shapeMenu').hidden && !e.target.closest('#shapeMenu,#t-shape')) $('shapeMenu').hidden = true;
     if (!$('tableMenu').hidden && !e.target.closest('#tableMenu,#t-table')) $('tableMenu').hidden = true;
@@ -205,9 +224,9 @@ function wire() {
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { endFast(); redraw(); });
 }
 function applyTheme() {
-  const t = lsGet('np-theme') || 'auto';
-  if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t);
-  const b = $('theme'); if (b) { b.innerHTML = icon(t === 'dark' ? 'moon' : t === 'light' ? 'sun' : 'auto'); b.title = 'Theme: ' + t + ' (click to change)'; }
+  const th = lsGet('np-theme') || 'auto';
+  if (th === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', th);
+  const b = $('theme'); if (b) { b.innerHTML = icon(th === 'dark' ? 'moon' : th === 'light' ? 'sun' : 'auto') + '<span>' + t('Theme') + ': ' + t({ auto: 'Automatic', light: 'Light', dark: 'Dark' }[th]) + '</span>'; }
 }
 
 /* ================= start ================= */

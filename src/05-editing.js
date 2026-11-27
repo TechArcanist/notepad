@@ -182,7 +182,7 @@ function flip(axis) {
 }
 function nudge(dx, dy) { commit(); sel.forEach(i => { if (!i.lock) { i.x += dx; i.y += dy; } }); endFast(); redraw(); }
 function applyColor(c) {
-  const list = sel.filter(i => i.k === 'stroke' || i.k === 'shape' || i.k === 'text' || i.k === 'table' || (i.k === 'image' && i.kind === 'math'));
+  const list = sel.filter(i => i.k === 'stroke' || i.k === 'shape' || i.k === 'text' || i.k === 'table' || i.k === 'badge' || (i.k === 'image' && i.kind === 'math'));
   if (!list.length) return false;
   commit();
   list.forEach(i => { if (i.k === 'image') recolorMath(i, c); else i.color = c; });

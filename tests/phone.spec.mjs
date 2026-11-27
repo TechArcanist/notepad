@@ -20,6 +20,7 @@ test('dialogs fit on a phone', async ({ page }) => {
   await openApp(page);
   const vw = page.viewportSize().width;
   for (const open of ['#help', '#books']) {
+    if (open === '#help' || open === '#pagecfg') await page.locator('#moreBtn').click(); // these live in the More menu
     await page.locator(open).click();
     const d = await page.locator('dialog[open]').boundingBox();
     expect(d.x).toBeGreaterThanOrEqual(0);

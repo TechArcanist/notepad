@@ -22,6 +22,8 @@ A free notebook and whiteboard that runs in any web browser. No account, no inst
 - Play back and watch your notes appear in sync, or select any note and press "Play from when this was written"
 
 **Study and focus**
+- Numbering tool: each tap places the next number (1, 2, 3 / A, B, C / i, ii, iii / Q1 / Step 1)
+- Screenshot: drag a box over part of the page to copy or save it, or capture your screen or a window
 - Study tape: cover answers with coloured tape and tap to reveal them, for self-testing
 - Flashcard study mode: quiz yourself from two-column tables or `Q:`/`A:` text; cards you miss come back
 - Focus timer (Pomodoro) with automatic breaks and a sound when time is up

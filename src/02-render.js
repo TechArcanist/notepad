@@ -16,7 +16,37 @@ function drawItem(g, it) {
   else if (it.k === 'image') drawImg(g, it);
   else if (it.k === 'table') drawTable(g, it);
   else if (it.k === 'tape') drawTape(g, it);
+  else if (it.k === 'badge') drawBadge(g, it);
   g.restore();
+}
+/* numbering markers: 1, 2, 3 / A, B, C / i, ii, iii … */
+function numLabel(style, n) {
+  n = Math.max(1, Math.floor(n) || 1);
+  if (style === 'A' || style === 'a') { let s = '', k = n; while (k > 0) { k--; s = String.fromCharCode(65 + k % 26) + s; k = Math.floor(k / 26); } return style === 'a' ? s.toLowerCase() : s; }
+  if (style === 'i') { const R = [[1000, 'm'], [900, 'cm'], [500, 'd'], [400, 'cd'], [100, 'c'], [90, 'xc'], [50, 'l'], [40, 'xl'], [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']]; let s = '', k = n; for (const [v, r] of R) while (k >= v) { s += r; k -= v; } return s; }
+  if (style === 'q') return 'Q' + n;
+  if (style === 'step') return 'Step ' + n;
+  return String(n);
+}
+const badgeMeasure = document.createElement('canvas').getContext('2d');
+function badgeFont(it) { return '700 ' + Math.round(it.h * (it.bs === 'plain' ? 0.78 : 0.56)) + 'px system-ui,sans-serif'; }
+function sizeBadge(it, d) { // keep the centre, set height d and fit the width to the label
+  const cx = it.x + it.w / 2, cy = it.y + it.h / 2; it.h = d;
+  badgeMeasure.font = badgeFont(it);
+  const tw = badgeMeasure.measureText(it.label || '').width;
+  it.w = Math.max(d, tw + d * (it.bs === 'plain' ? 0.2 : 0.62));
+  it.x = cx - it.w / 2; it.y = cy - it.h / 2;
+}
+function lightColor(c) { const m = /^#?([0-9a-f]{6})$/i.exec(c || ''); if (!m) return false; const v = parseInt(m[1], 16); return (0.299 * (v >> 16) + 0.587 * ((v >> 8) & 255) + 0.114 * (v & 255)) > 170; }
+function drawBadge(g, it) {
+  const { x, y, w, h } = it, c = it.color || '#2563eb';
+  g.globalAlpha = aMul; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = badgeFont(it);
+  if (it.bs === 'plain') { g.fillStyle = c; g.fillText(it.label, x + w / 2, y + h / 2 + h * 0.04); g.textAlign = 'left'; return; }
+  g.fillStyle = c; g.beginPath();
+  if (it.bs === 'square') rrPath(g, x, y, w, h, h * 0.18); else rrPath(g, x, y, w, h, h / 2);
+  g.fill();
+  g.fillStyle = lightColor(c) ? '#111827' : '#ffffff';
+  g.fillText(it.label, x + w / 2, y + h / 2 + h * 0.04); g.textAlign = 'left';
 }
 function drawTape(g, it) {
   const { x, y, w, h } = it, c = it.color || '#f59e0b';
@@ -423,6 +453,11 @@ function drawOverlay(g) {
     const a = drag.a, b = drag.b; g.fillStyle = 'rgba(47,91,234,.08)'; g.strokeStyle = '#2f5bea'; g.lineWidth = k;
     g.fillRect(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]));
     g.strokeRect(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]));
+  }
+  if (drag && drag.m === 'snip') {
+    const a = drag.a, b = drag.b, x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]), w = Math.abs(b[0] - a[0]), hh = Math.abs(b[1] - a[1]);
+    g.fillStyle = 'rgba(15,23,42,.06)'; g.fillRect(x, y, w, hh);
+    g.strokeStyle = '#2f5bea'; g.lineWidth = 2 * k; g.setLineDash([8 * k, 5 * k]); g.strokeRect(x, y, w, hh); g.setLineDash([]);
   }
   if (drag && drag.m === 'lasso' && drag.pts.length > 1) {
     g.fillStyle = 'rgba(47,91,234,.08)'; g.strokeStyle = '#2f5bea'; g.lineWidth = 1.5 * k; g.setLineDash([6 * k, 4 * k]);

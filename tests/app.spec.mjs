@@ -87,9 +87,47 @@ test('a share link opens view-only, and outside pictures are removed', async ({ 
 
 test('page settings: infinite whiteboard grows', async ({ page }) => {
   await openApp(page);
+  await page.locator('#moreBtn').click();
   await page.locator('#pagecfg').click();
   await page.locator('#psz').selectOption('inf');
   await page.locator('#dPage button[value="ok"]').click();
   const w = await page.locator('#sheet').evaluate(e => e.getBoundingClientRect().width);
   expect(w).toBeGreaterThan(1500);
 });
+
+test('numbering: each tap places the next number', async ({ page }) => {
+  await openApp(page);
+  await page.keyboard.press('i');
+  await expect(page.locator('#stmNext')).toBeVisible();
+  const box = await page.locator('#sheet').boundingBox();
+  for (let i = 0; i < 3; i++) await page.mouse.click(box.x + 100 + i * 60, box.y + 120);
+  await expect(page.locator('#stmNext')).toHaveValue('4');
+  await page.locator('#undo').click();
+  await page.locator('#stmReset').click();
+  await expect(page.locator('#stmNext')).toHaveValue('1');
+});
+
+test('screenshot: drag a box to capture part of the page', async ({ page }) => {
+  await openApp(page);
+  await drawStroke(page, [[100, 100], [200, 140], [300, 100]]);
+  await page.keyboard.press('x');
+  const box = await page.locator('#sheet').boundingBox();
+  await page.mouse.move(box.x + 60, box.y + 60); await page.mouse.down();
+  await page.mouse.move(box.x + 320, box.y + 200, { steps: 6 }); await page.mouse.up();
+  await expect(page.locator('#dSnip')).toBeVisible();
+  expect(await page.locator('#snipImg').getAttribute('src')).toMatch(/^data:image\/png/);
+  await page.locator('#snipAdd').click();
+  await expect(page.locator('#props')).toContainText('Picture');
+});
+
+for (const width of [1280, 1366, 1920]) {
+  test('toolbars fit without sideways scrolling at ' + width + 'px', async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await openApp(page);
+    for (const bar of ['.top', '.stylebar']) {
+      const m = await page.locator(bar).evaluate(e => [e.scrollWidth, e.clientWidth]);
+      expect(m[0], bar + ' overflows').toBeLessThanOrEqual(m[1]);
+    }
+    expect((await page.locator('.top').boundingBox()).height, 'top bar is one row').toBeLessThan(60);
+  });
+}

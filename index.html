@@ -60,8 +60,6 @@
   </div>
   <button class="tb edit-only" id="cloudBtn" title="Save notes to your own GitHub so you can open them on any device"><span data-icon="cloud"></span><span class="lbl" id="cloudLbl">Cloud</span></button>
   <button class="tb edit-only" id="liveBtn" title="Live session: work on this notebook together in real time"><span data-icon="users"></span><span class="lbl" id="liveLbl">Live</span></button>
-  <button class="tb edit-only" id="pagecfg" title="Paper size, infinite whiteboard, lines and colour"><span data-icon="paper"></span><span class="lbl">Page</span></button>
-  <button class="tb" id="present" title="Present full screen"><span data-icon="play"></span><span class="lbl">Present</span></button>
   <div class="menuwrap">
     <button class="tb primary" id="exportBtn" aria-haspopup="true" aria-expanded="false"><span data-icon="download"></span><span class="lbl">Save / Export</span></button>
     <div class="menu" id="exportMenu" role="menu" hidden>
@@ -81,9 +79,19 @@
       <button role="menuitem" data-act="importimgpages">Import pictures as pages…</button>
     </div>
   </div>
-  <button class="ib" id="theme" title="Light / dark theme"><span data-icon="moon"></span></button>
-  <button class="ib" id="cmdBtn" title="Find any command (Ctrl+K)"><span data-icon="command"></span></button>
-  <button class="ib" id="help" title="Help and shortcuts (?)"><span data-icon="help"></span></button>
+  <div class="menuwrap">
+    <button class="ib" id="moreBtn" title="More: page settings, present, focus timer, live session, theme, help" aria-haspopup="true" aria-expanded="false"><span data-icon="more"></span></button>
+    <div class="menu more-menu" id="moreMenu" role="menu" hidden>
+      <button role="menuitem" class="edit-only" id="pagecfg"><span data-icon="paper"></span>Page settings (size, lines, infinite whiteboard)</button>
+      <button role="menuitem" id="present"><span data-icon="play"></span>Present full screen</button>
+      <button role="menuitem" class="edit-only" id="moreTimer"><span data-icon="timer"></span>Focus timer</button>
+      <button role="menuitem" class="edit-only" id="moreLive"><span data-icon="users"></span>Live session</button>
+      <hr>
+      <button role="menuitem" id="theme"><span data-icon="moon"></span>Theme</button>
+      <button role="menuitem" id="cmdBtn"><span data-icon="command"></span>Find any command <kbd>Ctrl+K</kbd></button>
+      <button role="menuitem" id="help"><span data-icon="help"></span>Help, tour and shortcuts <kbd>?</kbd></button>
+    </div>
+  </div>
 </header>
 
 <div class="stylebar" role="region" aria-label="Ink colour, size and options">
@@ -104,6 +112,13 @@
   </div>
   <div class="grp only-pen">
     <button class="tb sm" id="smart" aria-pressed="false" title="Turn rough lines, circles and boxes into neat shapes">Auto-shapes</button>
+  </div>
+  <div class="grp only-stamp">
+    <label for="stmStyle">Numbering</label>
+    <select id="stmStyle"><option value="1">1, 2, 3</option><option value="A">A, B, C</option><option value="a">a, b, c</option><option value="i">i, ii, iii</option><option value="q">Q1, Q2, Q3</option><option value="step">Step 1, Step 2</option></select>
+    <select id="stmShape" aria-label="Number shape"><option value="circle">Circle</option><option value="square">Square</option><option value="plain">Just the number</option></select>
+    <label for="stmNext">Next</label><input id="stmNext" type="number" min="1" max="999" value="1">
+    <button class="tb sm" id="stmReset" type="button" title="The next tap places number 1 again">Start again from 1</button>
   </div>
   <div class="grp only-text">
     <select id="tfont" aria-label="Font"></select>
@@ -478,6 +493,20 @@ y = sin(x)</textarea></label>
   </form>
 </dialog>
 
+<!-- Screenshot -->
+<dialog id="dSnip" class="wide">
+  <form method="dialog">
+    <h2 id="snipT">Screenshot</h2>
+    <div class="cropwrap"><img id="snipImg" alt="Screenshot preview" style="max-width:100%;max-height:52vh;display:block;background:#fff"></div>
+    <div class="dact">
+      <button value="cancel" class="tb">Close</button>
+      <button type="button" class="tb" id="snipSave">Save as picture (PNG)</button>
+      <button type="button" class="tb" id="snipAdd">Add to this page</button>
+      <button type="button" class="tb primary" id="snipCopy">Copy</button>
+    </div>
+  </form>
+</dialog>
+
 <!-- Command palette -->
 <dialog id="dCmd" class="cmd">
   <form method="dialog">
@@ -548,6 +577,7 @@ y = sin(x)</textarea></label>
           <li><b>Links</b>: give anything a link to a web page or another page (side panel). Ctrl+click to follow it.</li>
           <li><b>Bookmarks</b>: name and star a page (★ in the Pages panel), then jump to it from the top bar.</li>
           <li><b>Pen presets</b>: click + next to the colours to save your favourite pen; right-click one to remove it.</li>
+          <li><b>Numbering</b> (I): each tap places the next number: 1, 2, 3 or A, B, C, i, ii, Q1, Step 1. <b>Screenshot</b> (X): drag a box to copy, save or reuse part of the page.</li>
           <li><b>Study tape</b> (U): drag to cover answers, tap to reveal. <b>Study</b> quizzes you from question/answer tables.</li>
           <li><b>Zoom writing box</b>: write large at the bottom of the screen; it lands small and neat on the page.</li>
           <li><b>Voice typing</b> and <b>read aloud</b> are in the toolbar. The <b>Focus</b> timer is at the top.</li>

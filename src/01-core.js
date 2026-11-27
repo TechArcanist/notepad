@@ -106,6 +106,10 @@ const I = {
   tag: '<path d="M3.5 12.5V4.5a1 1 0 011-1h8l8 8-9 9z"/><circle cx="8" cy="8" r="1.4"/>',
   history: '<path d="M4 12a8 8 0 102.3-5.6L4 8.7"/><path d="M4 4v4.7h4.7M12 8v4l3 2"/>',
   command: '<path d="M9 6H7.5A2.5 2.5 0 1110 3.5V20.5A2.5 2.5 0 117.5 18H16.5A2.5 2.5 0 1114 20.5V3.5A2.5 2.5 0 1116.5 6H7.5"/>',
+  more: '<circle cx="5" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="19" cy="12" r="1.7" fill="currentColor"/>',
+  stamp: '<circle cx="12" cy="12" r="8.5"/><path d="M10.4 9.2l2.1-1.6v9M10 16.6h5"/>',
+  snip: '<path d="M4 8V5.5A1.5 1.5 0 015.5 4H8M16 4h2.5A1.5 1.5 0 0120 5.5V8M20 16v2.5a1.5 1.5 0 01-1.5 1.5H16M8 20H5.5A1.5 1.5 0 014 18.5V16"/><rect x="8" y="8" width="8" height="8" rx="1" stroke-dasharray="2 2"/>',
+  screen: '<rect x="3" y="4.5" width="18" height="12" rx="1.5"/><path d="M8.5 20h7M12 16.5V20"/><circle cx="12" cy="10.5" r="2.4"/>',
   rect: '<rect x="4" y="6" width="16" height="12" rx="1"/>', round: '<rect x="4" y="6" width="16" height="12" rx="4"/>',
   ellipse: '<ellipse cx="12" cy="12" rx="8.5" ry="6.5"/>', tri: '<path d="M12 4.5l8.5 15h-17z"/>', rtri: '<path d="M5 4.5v15h15z"/><path d="M5 16h3v3.5"/>',
   diamond: '<path d="M12 3.5l8.5 8.5-8.5 8.5L3.5 12z"/>', star: '<path d="M12 3.5l2.6 5.5 6 .7-4.4 4.1 1.2 6-5.4-3-5.4 3 1.2-6L3.4 9.7l6-.7z"/>',
@@ -174,7 +178,20 @@ const HI = {
   'Study tools': 'पढ़ाई के टूल', 'Cover answers with study tape, quiz yourself with flashcards, or use the zoom box to write neatly.': 'उत्तरों को स्टडी टेप से ढकें, फ़्लैशकार्ड से अभ्यास करें, या साफ़ लिखने के लिए ज़ूम बॉक्स का उपयोग करें।',
   'Save and share': 'सेव और साझा करें', 'Everything saves by itself. From here you can export PDF, Word or PowerPoint, print, or share a view-only link.': 'सब कुछ अपने आप सेव होता है। यहाँ से PDF, Word या PowerPoint एक्सपोर्ट करें, प्रिंट करें, या केवल-देखने वाला लिंक साझा करें।',
   'Your notes everywhere': 'आपके नोट्स हर जगह', 'Sign in with GitHub (free) to save notebooks privately on your own GitHub and open them on any device.': 'नोटबुक को अपने GitHub पर निजी रूप से सेव करने और किसी भी डिवाइस पर खोलने के लिए GitHub से (मुफ़्त) साइन इन करें।',
+  'Convert maths to formula…': 'गणित को सूत्र में बदलें…', 'Check the formula': 'सूत्र जाँचें',
   'Send feedback or report a bug': 'सुझाव भेजें या समस्या बताएँ', 'About': 'जानकारी', 'About NotePad Studio': 'NotePad Studio के बारे में',
+  'More options': 'और विकल्प', 'Page settings (size, lines, infinite whiteboard)': 'पेज सेटिंग (आकार, लाइनें, असीमित व्हाइटबोर्ड)', 'Present full screen': 'पूरी स्क्रीन पर दिखाएँ',
+  'Focus timer': 'फोकस टाइमर', 'Live session': 'लाइव सत्र', 'Find any command': 'कोई भी कमांड खोजें', 'Help, tour and shortcuts': 'मदद, टूर और शॉर्टकट',
+  'Theme: Automatic': 'थीम: अपने-आप', 'Theme: Light': 'थीम: हल्की', 'Theme: Dark': 'थीम: गहरी',
+  'Page settings, present, focus timer, live sessions, theme and help live here. Tip: press Ctrl+K and type what you want, like “table” or “PDF”.': 'पेज सेटिंग, प्रस्तुति, फोकस टाइमर, लाइव सत्र, थीम और मदद यहाँ हैं। सुझाव: Ctrl+K दबाएँ और जो चाहिए वह लिखें, जैसे “table” या “PDF”।',
+  'Numbering: tap to place 1, 2, 3…': 'नंबरिंग: टैप करके 1, 2, 3… लगाएँ', 'Numbering': 'नंबरिंग', 'Number': 'नंबर', 'Number shape': 'नंबर का आकार', 'Next': 'अगला',
+  'Circle': 'गोला', 'Square': 'चौकोर', 'Just the number': 'सिर्फ़ नंबर', 'Start again from 1': 'फिर से 1 से शुरू करें', 'The next tap places number 1.': 'अगला टैप नंबर 1 लगाएगा।',
+  'Shows': 'दिखाता है', 'Pick the Numbering tool (I) and tap to place the next number.': 'नंबरिंग टूल (I) चुनें और अगला नंबर लगाने के लिए टैप करें।',
+  'Screenshot part of the page': 'पेज के हिस्से का स्क्रीनशॉट', 'Capture your screen or a window': 'अपनी स्क्रीन या विंडो कैप्चर करें', 'Screenshot': 'स्क्रीनशॉट',
+  'Screenshot of part of the page': 'पेज के हिस्से का स्क्रीनशॉट', 'Screen capture': 'स्क्रीन कैप्चर', 'Drag a box around the part you want to capture.': 'जिस हिस्से को कैप्चर करना है, उसके चारों ओर बॉक्स खींचें।',
+  'Copy': 'कॉपी करें', 'Save as picture (PNG)': 'तस्वीर के रूप में सहेजें (PNG)', 'Add to this page': 'इस पेज में जोड़ें', 'Close': 'बंद करें',
+  'Copied. Paste it anywhere with Ctrl+V.': 'कॉपी हो गया। Ctrl+V से कहीं भी चिपकाएँ।', 'Copying was blocked by the browser. Use Save as picture instead.': 'ब्राउज़र ने कॉपी रोक दी। इसके बजाय तस्वीर के रूप में सहेजें।',
+  'This browser cannot capture the screen. Try Chrome or Edge on a computer.': 'यह ब्राउज़र स्क्रीन कैप्चर नहीं कर सकता। कंप्यूटर पर Chrome या Edge आज़माएँ।', 'The screen could not be captured.': 'स्क्रीन कैप्चर नहीं हो सकी।',
   'Find anything': 'कुछ भी खोजें', 'Press Ctrl+K and type what you want: “table”, “PDF”, “timer”… Press ? any time for help.': 'Ctrl+K दबाएँ और जो चाहिए वह टाइप करें: “table”, “PDF”, “timer”… मदद के लिए कभी भी ? दबाएँ।'
 };
 const t = s => (LANG === 'hi' && HI[s]) || s;
@@ -278,10 +295,11 @@ let tool = 'pen', sel = [], drag = null, zoom = 1, fit = true, rs = 1, dpr = 1, 
 let view = { x: 0, y: 0, w: 1, h: 1 };
 const st = {
   color: INK[0][0], alpha: 100, fill: 'none', dash: false, snap: false, emode: 'object', stylus: false, smart: false, shape: 'rect',
-  tfont: lsGet('np-font') || 'sans', tsize: 22, tbold: false, tital: false, talign: 'left', textBg: 'none', stickyBg: 'yellow'
+  tfont: lsGet('np-font') || 'sans', tsize: 22, tbold: false, tital: false, talign: 'left', textBg: 'none', stickyBg: 'yellow',
+  stampN: 1, stampStyle: lsGet('np-stmstyle') || '1', stampShape: lsGet('np-stmshape') || 'circle'
 };
-const sizes = { pen: 3, brush: 4, hl: 18, erase: 24, shape: 3 };
-const SIZEKEY = { pen: 'pen', brush: 'brush', hl: 'hl', erase: 'erase', shape: 'shape' };
+const sizes = { pen: 3, brush: 4, hl: 18, erase: 24, shape: 3, stamp: 30 };
+const SIZEKEY = { pen: 'pen', brush: 'brush', hl: 'hl', erase: 'erase', shape: 'shape', stamp: 'stamp' };
 const cv = $('c'), ctx = cv.getContext('2d'), desk = $('desk'), sheet = $('sheet');
 const layerScreen = document.createElement('canvas'), fastCanvas = document.createElement('canvas');
 const mctx = document.createElement('canvas').getContext('2d');
