@@ -3,21 +3,29 @@
 // can't keep hidden. This tiny function holds the secret and does that one exchange. It never sees or
 // stores anyone's notes, and it only talks to github.com.
 //
+// The app itself is served from GitHub Pages (notepad.techarcanist.com); only this helper runs on Netlify.
+//
 // Set these in Netlify → Site configuration → Environment variables:
 //   GITHUB_CLIENT_ID      the GitHub App's Client ID
 //   GITHUB_CLIENT_SECRET  a client secret generated on the GitHub App's settings page
 
-const json = (status, body) => new Response(JSON.stringify(body), {
-  status,
-  headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }
-});
+// The only web addresses allowed to use this helper.
+const ALLOWED = new Set(['https://notepad.techarcanist.com', 'https://notepadstudio.netlify.app']);
+
+const headersFor = origin => {
+  const h = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', Vary: 'Origin' };
+  if (origin && ALLOWED.has(origin)) Object.assign(h, { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' });
+  return h;
+};
 
 export default async (req) => {
-  if (req.method !== 'POST') return json(405, { error: 'Use POST.' });
-
-  // Only accept calls from this site itself.
   const origin = req.headers.get('origin');
-  if (origin && origin !== new URL(req.url).origin) return json(403, { error: 'Not allowed from this site.' });
+  const json = (status, body) => new Response(JSON.stringify(body), { status, headers: headersFor(origin) });
+
+  // Only accept calls from the app's own addresses (browsers always send Origin on these requests).
+  if (origin && !ALLOWED.has(origin) && origin !== new URL(req.url).origin) return json(403, { error: 'Not allowed from this site.' });
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: headersFor(origin) });
+  if (req.method !== 'POST') return json(405, { error: 'Use POST.' });
 
   const id = process.env.GITHUB_CLIENT_ID, secret = process.env.GITHUB_CLIENT_SECRET;
   if (!id || !secret) return json(503, { error: 'Sign-in is not set up yet on this site.' });

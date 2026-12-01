@@ -105,24 +105,17 @@ A free notebook and whiteboard that runs in any web browser. No account, no inst
 
 Press **?** in the app to see every keyboard shortcut.
 
-## Host it free on GitHub Pages
+## Where it runs
 
-1. Create a new public repository on GitHub, for example `notepad`.
-2. Upload every file in this folder (`index.html`, `app.js`, `styles.css`, `sw.js`, `manifest.webmanifest`, the icon files, `.nojekyll`, `README.md`) to the root of the repository.
-3. In the repository, open **Settings → Pages**.
-4. Under **Build and deployment**, choose **Deploy from a branch**, select the `main` branch and the `/ (root)` folder, then click **Save**.
-5. After a minute the site is live at `https://<your-username>.github.io/notepad/`.
+- **The app:** https://notepad.techarcanist.com, on **GitHub Pages**. The workflow `.github/workflows/pages.yml` builds it and publishes `dist/` every time the tests pass on `main`.
+- **The sign-in helper:** one small Netlify Function (`netlify/functions/gh-auth.mjs`) at `notepadstudio.netlify.app`. GitHub only gives out sign-in tokens in exchange for the app's secret, which can't live in a web page, so this helper holds it and does that one exchange. It accepts calls only from the app's own addresses.
+- The old address, `notepadstudio.netlify.app`, still opens the app, with a notice pointing to the new one, so people can move their notebooks.
 
-Using git instead:
+### Host your own copy
 
-```powershell
-git init
-git add .
-git commit -m "NotePad Studio"
-git branch -M main
-git remote add origin https://github.com/<your-username>/notepad.git
-git push -u origin main
-```
+1. Fork or copy this repository, then in **Settings → Pages** choose **GitHub Actions** as the source.
+2. Push to `main`. The tests run, then the site is published.
+3. Without the sign-in helper, cloud saving still works with a personal access token (Cloud → Advanced).
 
 ## Working on the code
 
@@ -140,7 +133,7 @@ npm run build
 npm test
 ```
 
-- `npm run build` rebuilds `app.js` and copies the website files into `dist/` (what Netlify publishes).
+- `npm run build` rebuilds `app.js` and copies the website files into `dist/` (what GitHub Pages publishes).
 - `npm test` builds and runs the automatic tests in a real browser: core flows, a phone-sized screen and accessibility. The first time, run `npx playwright install chromium`.
 - GitHub runs the same tests on every push (see the Actions tab).
 

@@ -23,10 +23,12 @@ const CDN = {
 };
 // "Sign in with GitHub" settings. Both values are public (they are shown on the GitHub App's page).
 const GH_APP = { slug: 'notepad-studio-notes', clientId: 'Iv23liCocvxcffcberwC' };
-const AUTH_URL = '/.netlify/functions/gh-auth';
-const NEW_HOME = 'https://notepadstudio.netlify.app/'; // the app's home; older addresses show a notice pointing here
-const SIGNIN_HOST = 'notepadstudio.netlify.app';         // the only address where the sign-in helper runs
-const signinReady = () => !!(GH_APP.slug && GH_APP.clientId) && location.protocol === 'https:' && location.hostname === SIGNIN_HOST;
+// The app lives on GitHub Pages; only the small sign-in helper runs on Netlify.
+const AUTH_URL = 'https://notepadstudio.netlify.app/.netlify/functions/gh-auth';
+const NEW_HOME = 'https://notepad.techarcanist.com/'; // the app's home; older addresses show a notice pointing here
+const OLD_HOMES = ['notepadstudio.netlify.app', 'techarcanist.com']; // earlier addresses
+const SIGNIN_HOSTS = ['notepad.techarcanist.com', 'notepadstudio.netlify.app']; // addresses the sign-in helper and the GitHub App accept
+const signinReady = () => !!(GH_APP.slug && GH_APP.clientId) && location.protocol === 'https:' && SIGNIN_HOSTS.includes(location.hostname);
 // Integrity hashes: the browser refuses a library file if even one byte differs from the version checked here.
 const SRI = {
   [CDN.mathjax]: 'sha384-KKWa9jJ1MZvssLeOoXG6FiOAZfAgmzsIIfw8BXwI9+kYm0lPCbC6yTQPBC00F1/L',
@@ -194,6 +196,8 @@ const HI = {
   'GitHub needs your OK before NotePad Studio can make share links. Sign in again and approve the new permission, then try once more.': 'शेयर लिंक बनाने से पहले GitHub को आपकी अनुमति चाहिए। फिर से साइन इन करें और नई अनुमति स्वीकार करें, फिर दोबारा कोशिश करें।',
   'Sign in again to allow share links': 'शेयर लिंक की अनुमति देने के लिए फिर से साइन इन करें',
   'Link ready. Copy the link above.': 'लिंक तैयार है। ऊपर से लिंक कॉपी करें।',
+  'NotePad Studio has moved to notepad.techarcanist.com. To bring your notebooks: sync them with Cloud and sign in there, or download each one (Save / Export → Download notebook file) and open it there.': 'NotePad Studio अब notepad.techarcanist.com पर है। अपनी नोटबुक साथ लाने के लिए: Cloud से सिंक करें और वहाँ साइन इन करें, या हर नोटबुक डाउनलोड करें (सेव / एक्सपोर्ट → नोटबुक फ़ाइल डाउनलोड करें) और वहाँ खोलें।',
+  'Go to new address': 'नए पते पर जाएँ',
   'Circle': 'गोला', 'Square': 'चौकोर', 'Just the number': 'सिर्फ़ नंबर', 'Start again from 1': 'फिर से 1 से शुरू करें', 'The next tap places number 1.': 'अगला टैप नंबर 1 लगाएगा।',
   'Shows': 'दिखाता है', 'Pick the Numbering tool (I) and tap to place the next number.': 'नंबरिंग टूल (I) चुनें और अगला नंबर लगाने के लिए टैप करें।',
   'Screenshot part of the page': 'पेज के हिस्से का स्क्रीनशॉट', 'Capture your screen or a window': 'अपनी स्क्रीन या विंडो कैप्चर करें', 'Screenshot': 'स्क्रीनशॉट',
@@ -3147,7 +3151,7 @@ async function ghStartSignIn(install) {
   const s = b64u(crypto.getRandomValues(new Uint8Array(18)));
   lsSet('np-gh-state', s);
   location.href = install ? 'https://github.com/apps/' + GH_APP.slug + '/installations/new?state=' + s
-    : 'https://github.com/login/oauth/authorize?client_id=' + encodeURIComponent(GH_APP.clientId) + '&state=' + s;
+    : 'https://github.com/login/oauth/authorize?client_id=' + encodeURIComponent(GH_APP.clientId) + '&state=' + s + '&redirect_uri=' + encodeURIComponent(location.origin + '/'); // come back to this same address
 }
 async function ghCallback() { // GitHub sends people back here with ?code=…&state=…
   const q = new URLSearchParams(location.search), code = q.get('code'), state = q.get('state');
@@ -4630,9 +4634,10 @@ async function init() {
   const lm = location.hash.match(/^#live=([\w-]+)/); if (lm) lvInvite(lm[1]);
   if (new URLSearchParams(location.search).get('code')) await ghCallback();
   else if (GH.token && GH.repo) setTimeout(() => ghSync(), 1500);
-  if (NEW_HOME && location.hostname === 'techarcanist.com') {
-    toast('NotePad Studio has a new home. To bring notebooks along, download each one (Save / Export → Download notebook file) and open it there.', 'Go to new address', () => { location.href = NEW_HOME; }, 60000);
+  if (NEW_HOME && OLD_HOMES.includes(location.hostname)) {
+    toast('NotePad Studio has moved to notepad.techarcanist.com. To bring your notebooks: sync them with Cloud and sign in there, or download each one (Save / Export → Download notebook file) and open it there.', 'Go to new address', () => { location.href = NEW_HOME; }, 60000);
   }
+  if (window.top !== window.self) { try { window.top.location = location.href; } catch (_) { document.body.innerHTML = ''; } } // never run inside another site's frame
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => { });
 }
 init();

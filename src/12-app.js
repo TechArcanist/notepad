@@ -249,9 +249,10 @@ async function init() {
   const lm = location.hash.match(/^#live=([\w-]+)/); if (lm) lvInvite(lm[1]);
   if (new URLSearchParams(location.search).get('code')) await ghCallback();
   else if (GH.token && GH.repo) setTimeout(() => ghSync(), 1500);
-  if (NEW_HOME && location.hostname === 'techarcanist.com') {
-    toast('NotePad Studio has a new home. To bring notebooks along, download each one (Save / Export → Download notebook file) and open it there.', 'Go to new address', () => { location.href = NEW_HOME; }, 60000);
+  if (NEW_HOME && OLD_HOMES.includes(location.hostname)) {
+    toast('NotePad Studio has moved to notepad.techarcanist.com. To bring your notebooks: sync them with Cloud and sign in there, or download each one (Save / Export → Download notebook file) and open it there.', 'Go to new address', () => { location.href = NEW_HOME; }, 60000);
   }
+  if (window.top !== window.self) { try { window.top.location = location.href; } catch (_) { document.body.innerHTML = ''; } } // never run inside another site's frame
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => { });
 }
 init();

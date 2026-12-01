@@ -18,10 +18,12 @@ const CDN = {
 };
 // "Sign in with GitHub" settings. Both values are public (they are shown on the GitHub App's page).
 const GH_APP = { slug: 'notepad-studio-notes', clientId: 'Iv23liCocvxcffcberwC' };
-const AUTH_URL = '/.netlify/functions/gh-auth';
-const NEW_HOME = 'https://notepadstudio.netlify.app/'; // the app's home; older addresses show a notice pointing here
-const SIGNIN_HOST = 'notepadstudio.netlify.app';         // the only address where the sign-in helper runs
-const signinReady = () => !!(GH_APP.slug && GH_APP.clientId) && location.protocol === 'https:' && location.hostname === SIGNIN_HOST;
+// The app lives on GitHub Pages; only the small sign-in helper runs on Netlify.
+const AUTH_URL = 'https://notepadstudio.netlify.app/.netlify/functions/gh-auth';
+const NEW_HOME = 'https://notepad.techarcanist.com/'; // the app's home; older addresses show a notice pointing here
+const OLD_HOMES = ['notepadstudio.netlify.app', 'techarcanist.com']; // earlier addresses
+const SIGNIN_HOSTS = ['notepad.techarcanist.com', 'notepadstudio.netlify.app']; // addresses the sign-in helper and the GitHub App accept
+const signinReady = () => !!(GH_APP.slug && GH_APP.clientId) && location.protocol === 'https:' && SIGNIN_HOSTS.includes(location.hostname);
 // Integrity hashes: the browser refuses a library file if even one byte differs from the version checked here.
 const SRI = {
   [CDN.mathjax]: 'sha384-KKWa9jJ1MZvssLeOoXG6FiOAZfAgmzsIIfw8BXwI9+kYm0lPCbC6yTQPBC00F1/L',
@@ -189,6 +191,8 @@ const HI = {
   'GitHub needs your OK before NotePad Studio can make share links. Sign in again and approve the new permission, then try once more.': 'शेयर लिंक बनाने से पहले GitHub को आपकी अनुमति चाहिए। फिर से साइन इन करें और नई अनुमति स्वीकार करें, फिर दोबारा कोशिश करें।',
   'Sign in again to allow share links': 'शेयर लिंक की अनुमति देने के लिए फिर से साइन इन करें',
   'Link ready. Copy the link above.': 'लिंक तैयार है। ऊपर से लिंक कॉपी करें।',
+  'NotePad Studio has moved to notepad.techarcanist.com. To bring your notebooks: sync them with Cloud and sign in there, or download each one (Save / Export → Download notebook file) and open it there.': 'NotePad Studio अब notepad.techarcanist.com पर है। अपनी नोटबुक साथ लाने के लिए: Cloud से सिंक करें और वहाँ साइन इन करें, या हर नोटबुक डाउनलोड करें (सेव / एक्सपोर्ट → नोटबुक फ़ाइल डाउनलोड करें) और वहाँ खोलें।',
+  'Go to new address': 'नए पते पर जाएँ',
   'Circle': 'गोला', 'Square': 'चौकोर', 'Just the number': 'सिर्फ़ नंबर', 'Start again from 1': 'फिर से 1 से शुरू करें', 'The next tap places number 1.': 'अगला टैप नंबर 1 लगाएगा।',
   'Shows': 'दिखाता है', 'Pick the Numbering tool (I) and tap to place the next number.': 'नंबरिंग टूल (I) चुनें और अगला नंबर लगाने के लिए टैप करें।',
   'Screenshot part of the page': 'पेज के हिस्से का स्क्रीनशॉट', 'Capture your screen or a window': 'अपनी स्क्रीन या विंडो कैप्चर करें', 'Screenshot': 'स्क्रीनशॉट',

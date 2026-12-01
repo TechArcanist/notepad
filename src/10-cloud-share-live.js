@@ -29,7 +29,7 @@ async function ghStartSignIn(install) {
   const s = b64u(crypto.getRandomValues(new Uint8Array(18)));
   lsSet('np-gh-state', s);
   location.href = install ? 'https://github.com/apps/' + GH_APP.slug + '/installations/new?state=' + s
-    : 'https://github.com/login/oauth/authorize?client_id=' + encodeURIComponent(GH_APP.clientId) + '&state=' + s;
+    : 'https://github.com/login/oauth/authorize?client_id=' + encodeURIComponent(GH_APP.clientId) + '&state=' + s + '&redirect_uri=' + encodeURIComponent(location.origin + '/'); // come back to this same address
 }
 async function ghCallback() { // GitHub sends people back here with ?code=…&state=…
   const q = new URLSearchParams(location.search), code = q.get('code'), state = q.get('state');
