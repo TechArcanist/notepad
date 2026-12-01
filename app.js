@@ -193,6 +193,7 @@ const HI = {
   'Uploads a copy to a secret Gist on your GitHub. Only people with the link can find it. Delete the Gist on github.com to stop sharing.': 'आपके GitHub पर एक गुप्त Gist में कॉपी अपलोड करता है। इसे सिर्फ़ लिंक वाले लोग ढूँढ सकते हैं। शेयर बंद करने के लिए github.com पर Gist हटाएँ।',
   'GitHub needs your OK before NotePad Studio can make share links. Sign in again and approve the new permission, then try once more.': 'शेयर लिंक बनाने से पहले GitHub को आपकी अनुमति चाहिए। फिर से साइन इन करें और नई अनुमति स्वीकार करें, फिर दोबारा कोशिश करें।',
   'Sign in again to allow share links': 'शेयर लिंक की अनुमति देने के लिए फिर से साइन इन करें',
+  'Link ready. Copy the link above.': 'लिंक तैयार है। ऊपर से लिंक कॉपी करें।',
   'Circle': 'गोला', 'Square': 'चौकोर', 'Just the number': 'सिर्फ़ नंबर', 'Start again from 1': 'फिर से 1 से शुरू करें', 'The next tap places number 1.': 'अगला टैप नंबर 1 लगाएगा।',
   'Shows': 'दिखाता है', 'Pick the Numbering tool (I) and tap to place the next number.': 'नंबरिंग टूल (I) चुनें और अगला नंबर लगाने के लिए टैप करें।',
   'Screenshot part of the page': 'पेज के हिस्से का स्क्रीनशॉट', 'Capture your screen or a window': 'अपनी स्क्रीन या विंडो कैप्चर करें', 'Screenshot': 'स्क्रीनशॉट',
@@ -3404,7 +3405,9 @@ async function openShare() {
 }
 function showLink(url) {
   const o = $('shOut'); o.value = url; o.hidden = false; o.select();
-  (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => { $('shMsg').textContent = '✓ Link copied. Paste it anywhere to share.'; }).catch(() => { $('shMsg').textContent = 'Copy the link above.'; });
+  // Say the link is ready at once; the browser may hold the automatic copy back (e.g. after a slow upload), so it can't decide the message
+  $('shMsg').textContent = 'Link ready. Copy the link above.';
+  if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => { if (o.value === url) $('shMsg').textContent = '✓ Link copied. Paste it anywhere to share.'; }).catch(() => { /* keep "Link ready" */ });
 }
 async function shareGist() {
   $('shMsg').textContent = 'Uploading…';

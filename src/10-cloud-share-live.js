@@ -287,7 +287,9 @@ async function openShare() {
 }
 function showLink(url) {
   const o = $('shOut'); o.value = url; o.hidden = false; o.select();
-  (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => { $('shMsg').textContent = '✓ Link copied. Paste it anywhere to share.'; }).catch(() => { $('shMsg').textContent = 'Copy the link above.'; });
+  // Say the link is ready at once; the browser may hold the automatic copy back (e.g. after a slow upload), so it can't decide the message
+  $('shMsg').textContent = 'Link ready. Copy the link above.';
+  if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => { if (o.value === url) $('shMsg').textContent = '✓ Link copied. Paste it anywhere to share.'; }).catch(() => { /* keep "Link ready" */ });
 }
 async function shareGist() {
   $('shMsg').textContent = 'Uploading…';
