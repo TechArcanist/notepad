@@ -190,6 +190,9 @@ const HI = {
   'Theme: Automatic': 'थीम: अपने-आप', 'Theme: Light': 'थीम: हल्की', 'Theme: Dark': 'थीम: गहरी',
   'Page settings, present, focus timer, live sessions, theme and help live here. Tip: press Ctrl+K and type what you want, like “table” or “PDF”.': 'पेज सेटिंग, प्रस्तुति, फोकस टाइमर, लाइव सत्र, थीम और मदद यहाँ हैं। सुझाव: Ctrl+K दबाएँ और जो चाहिए वह लिखें, जैसे “table” या “PDF”।',
   'Numbering: tap to place 1, 2, 3…': 'नंबरिंग: टैप करके 1, 2, 3… लगाएँ', 'Numbering': 'नंबरिंग', 'Number': 'नंबर', 'Number shape': 'नंबर का आकार', 'Next': 'अगला',
+  'Uploads a copy to a secret Gist on your GitHub. Only people with the link can find it. Delete the Gist on github.com to stop sharing.': 'आपके GitHub पर एक गुप्त Gist में कॉपी अपलोड करता है। इसे सिर्फ़ लिंक वाले लोग ढूँढ सकते हैं। शेयर बंद करने के लिए github.com पर Gist हटाएँ।',
+  'GitHub needs your OK before NotePad Studio can make share links. Sign in again and approve the new permission, then try once more.': 'शेयर लिंक बनाने से पहले GitHub को आपकी अनुमति चाहिए। फिर से साइन इन करें और नई अनुमति स्वीकार करें, फिर दोबारा कोशिश करें।',
+  'Sign in again to allow share links': 'शेयर लिंक की अनुमति देने के लिए फिर से साइन इन करें',
   'Circle': 'गोला', 'Square': 'चौकोर', 'Just the number': 'सिर्फ़ नंबर', 'Start again from 1': 'फिर से 1 से शुरू करें', 'The next tap places number 1.': 'अगला टैप नंबर 1 लगाएगा।',
   'Shows': 'दिखाता है', 'Pick the Numbering tool (I) and tap to place the next number.': 'नंबरिंग टूल (I) चुनें और अगला नंबर लगाने के लिए टैप करें।',
   'Screenshot part of the page': 'पेज के हिस्से का स्क्रीनशॉट', 'Capture your screen or a window': 'अपनी स्क्रीन या विंडो कैप्चर करें', 'Screenshot': 'स्क्रीनशॉट',
@@ -3388,7 +3391,9 @@ async function openShare() {
   $('shOut').hidden = true; $('shMsg').textContent = keys[book.id] ? '⚠ This notebook has a password. A share link contains it without the password.' : '';
   $('shQuick').disabled = true; $('shQuickInfo').textContent = 'Checking size…';
   $('shGist').disabled = !GH.token;
-  $('shGistInfo').textContent = GH.token ? 'Uploads a copy to a secret Gist on your GitHub (your token needs the Gists permission). Only people with the link can find it. Delete the Gist on github.com to stop sharing.' : 'Connect your GitHub in Cloud first.';
+  $('shGistInfo').textContent = !GH.token ? 'Connect your GitHub in Cloud first.'
+    : GH.mode === 'app' ? 'Uploads a copy to a secret Gist on your GitHub. Only people with the link can find it. Delete the Gist on github.com to stop sharing.'
+      : 'Uploads a copy to a secret Gist on your GitHub (your token needs the Gists permission). Only people with the link can find it. Delete the Gist on github.com to stop sharing.';
   $('dShare').showModal();
   try {
     if (!window.CompressionStream) throw new Error('old browser');
@@ -3407,7 +3412,10 @@ async function shareGist() {
     const g = await gh('/gists', { method: 'POST', body: { description: 'NotePad Studio shared notebook: ' + book.name, public: false, files: { 'notebook.notepad.json': { content: JSON.stringify({ app: 'notepad-studio', name: book.name, pages: pages.map(serPage) }) } } } });
     showLink(appUrl() + '#gist=' + g.id);
   } catch (e) {
-    $('shMsg').textContent = e.status === 403 || e.status === 404 ? 'Your token is missing the Gists permission. On GitHub, edit the token and set Account permissions → Gists to Read and write.' : 'Could not create the link: ' + e.message;
+    if ((e.status === 403 || e.status === 404) && GH.mode === 'app') { // GitHub needs the person to approve the app's newer "Gists" permission
+      $('shMsg').textContent = 'GitHub needs your OK before NotePad Studio can make share links. Sign in again and approve the new permission, then try once more.';
+      toast('Sign in again to allow share links', signinReady() ? 'Sign in' : null, () => ghStartSignIn(false), 12000);
+    } else $('shMsg').textContent = e.status === 403 || e.status === 404 ? 'Your token is missing the Gists permission. On GitHub, edit the token and set Account permissions → Gists to Read and write.' : 'Could not create the link: ' + e.message;
   }
 }
 async function openShared() {

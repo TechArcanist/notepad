@@ -274,7 +274,9 @@ async function openShare() {
   $('shOut').hidden = true; $('shMsg').textContent = keys[book.id] ? '⚠ This notebook has a password. A share link contains it without the password.' : '';
   $('shQuick').disabled = true; $('shQuickInfo').textContent = 'Checking size…';
   $('shGist').disabled = !GH.token;
-  $('shGistInfo').textContent = GH.token ? 'Uploads a copy to a secret Gist on your GitHub (your token needs the Gists permission). Only people with the link can find it. Delete the Gist on github.com to stop sharing.' : 'Connect your GitHub in Cloud first.';
+  $('shGistInfo').textContent = !GH.token ? 'Connect your GitHub in Cloud first.'
+    : GH.mode === 'app' ? 'Uploads a copy to a secret Gist on your GitHub. Only people with the link can find it. Delete the Gist on github.com to stop sharing.'
+      : 'Uploads a copy to a secret Gist on your GitHub (your token needs the Gists permission). Only people with the link can find it. Delete the Gist on github.com to stop sharing.';
   $('dShare').showModal();
   try {
     if (!window.CompressionStream) throw new Error('old browser');
@@ -293,7 +295,10 @@ async function shareGist() {
     const g = await gh('/gists', { method: 'POST', body: { description: 'NotePad Studio shared notebook: ' + book.name, public: false, files: { 'notebook.notepad.json': { content: JSON.stringify({ app: 'notepad-studio', name: book.name, pages: pages.map(serPage) }) } } } });
     showLink(appUrl() + '#gist=' + g.id);
   } catch (e) {
-    $('shMsg').textContent = e.status === 403 || e.status === 404 ? 'Your token is missing the Gists permission. On GitHub, edit the token and set Account permissions → Gists to Read and write.' : 'Could not create the link: ' + e.message;
+    if ((e.status === 403 || e.status === 404) && GH.mode === 'app') { // GitHub needs the person to approve the app's newer "Gists" permission
+      $('shMsg').textContent = 'GitHub needs your OK before NotePad Studio can make share links. Sign in again and approve the new permission, then try once more.';
+      toast('Sign in again to allow share links', signinReady() ? 'Sign in' : null, () => ghStartSignIn(false), 12000);
+    } else $('shMsg').textContent = e.status === 403 || e.status === 404 ? 'Your token is missing the Gists permission. On GitHub, edit the token and set Account permissions → Gists to Read and write.' : 'Could not create the link: ' + e.message;
   }
 }
 async function openShared() {
