@@ -1,5 +1,7 @@
 # Publishes NotePad Studio to GitHub Pages (notepad.techarcanist.com) after the tests pass on main.
 # Only the small sign-in helper (netlify/functions/gh-auth.mjs) runs on Netlify.
+# Building and deploying are separate jobs on purpose: GitHub needs a moment between uploading the
+# site and deploying it, and running both in one job sometimes fails with "No artifacts found".
 name: Publish to GitHub Pages
 
 on:
@@ -19,12 +21,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,5 +36,13 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
