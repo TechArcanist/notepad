@@ -198,53 +198,192 @@ $('dGraph').addEventListener('close', () => {
 });
 
 /* ================= crop ================= */
+// A big, sharp crop view with zoom and pan, eight handles, exact numbers, arrow-key nudging and a magnifier.
 let crop = null;
-function openCrop(it) {
-  const im = getImg(it.src); if (!im) { toast('The picture is still loading.'); return; }
-  const nw = im.naturalWidth, nh = im.naturalHeight, maxW = Math.min(820, innerWidth - 80), maxH = Math.min(520, innerHeight - 300);
-  const s = Math.min(maxW / nw, maxH / nh, 2), c = $('ccv');
-  c.width = Math.round(nw * s); c.height = Math.round(nh * s);
-  crop = { it, im, s, nw, nh, r: it.crop ? Object.assign({}, it.crop) : { x: 0, y: 0, w: nw, h: nh }, asp: 0 };
-  $('casp').value = '0'; drawCrop(); $('dCrop').showModal();
+const CROP_MIN = 8, CROP_ZMIN = 0.03, CROP_ZMAX = 24;
+const natW = p => p.naturalWidth || p.width, natH = p => p.naturalHeight || p.height;
+function cropLayout() { // the canvas has one pixel per screen pixel, so it stays sharp on high-density screens
+  const c = $('ccv'), v = $('cview'), dpr = Math.min(3, window.devicePixelRatio || 1);
+  crop.cw = Math.max(80, v.clientWidth); crop.ch = Math.max(80, v.clientHeight); crop.dpr = dpr;
+  c.width = Math.round(crop.cw * dpr); c.height = Math.round(crop.ch * dpr);
+}
+function cropClampView() {
+  const k = crop, mx = Math.min(80, k.cw / 3), my = Math.min(80, k.ch / 3), w = k.nw * k.z, h = k.nh * k.z;
+  k.ox = clamp(k.ox, mx - w, k.cw - mx); k.oy = clamp(k.oy, my - h, k.ch - my);
+}
+function cropFit(box) { // fit the whole picture, or a region of it, in the view
+  const k = crop, r = box || { x: 0, y: 0, w: k.nw, h: k.nh }, pad = box ? 48 : 14;
+  let z = Math.min((k.cw - pad * 2) / r.w, (k.ch - pad * 2) / r.h);
+  k.z = clamp(box ? z : Math.min(z, 3), CROP_ZMIN, CROP_ZMAX);
+  k.ox = k.cw / 2 - (r.x + r.w / 2) * k.z; k.oy = k.ch / 2 - (r.y + r.h / 2) * k.z; cropClampView();
+}
+function cropZoomAt(z2, sx, sy) { // zoom, keeping the point under (sx, sy) still
+  const k = crop; z2 = clamp(z2, CROP_ZMIN, CROP_ZMAX);
+  const ix = (sx - k.ox) / k.z, iy = (sy - k.oy) / k.z; k.z = z2; k.ox = sx - ix * z2; k.oy = sy - iy * z2; cropClampView();
+}
+function cropSource() { // when zoomed out a lot, draw from a pre-shrunk copy so thin lines and text stay crisp
+  const k = crop, need = k.z * k.dpr, n = need >= 1 ? 0 : Math.min(6, Math.floor(Math.log2(1 / need)));
+  for (let i = k.mips.length; i <= n; i++) {
+    const p = k.mips[i - 1], c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(natW(p) / 2)); c.height = Math.max(1, Math.ceil(natH(p) / 2));
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(p, 0, 0, c.width, c.height); k.mips[i] = c;
+  }
+  return k.mips[n];
+}
+function cropHandles() {
+  const k = crop, r = k.r, z = k.z, x0 = k.ox + r.x * z, y0 = k.oy + r.y * z, x1 = x0 + r.w * z, y1 = y0 + r.h * z, mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+  const hs = { tl: [x0, y0], tr: [x1, y0], bl: [x0, y1], br: [x1, y1] };
+  if (x1 - x0 > 56) { hs.t = [mx, y0]; hs.b = [mx, y1]; }
+  if (y1 - y0 > 56) { hs.l = [x0, my]; hs.r = [x1, my]; }
+  return hs;
+}
+function cropHandleAt(sp) {
+  let best = null, bd = crop.touch ? 24 : 14;
+  for (const [n, p] of Object.entries(cropHandles())) { const d = Math.hypot(p[0] - sp[0], p[1] - sp[1]); if (d < bd) { bd = d; best = n; } }
+  return best;
 }
 function drawCrop() {
-  const c = $('ccv'), g = c.getContext('2d'), { im, s, r } = crop;
-  g.clearRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
-  const x = r.x * s, y = r.y * s, w = r.w * s, hh = r.h * s;
-  g.fillStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.rect(0, 0, c.width, c.height); g.rect(x, y, w, hh); g.fill('evenodd');
-  g.strokeStyle = '#fff'; g.lineWidth = 2; g.strokeRect(x, y, w, hh);
-  g.lineWidth = 1; g.strokeStyle = 'rgba(255,255,255,.5)'; g.beginPath();
+  const c = $('ccv'), g = c.getContext('2d'), k = crop, { z, ox, oy, dpr, r, cw, ch } = k;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#20242c'; g.fillRect(0, 0, c.width, c.height);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.imageSmoothingEnabled = z * dpr < 3; g.imageSmoothingQuality = 'high'; // show real pixels when zoomed right in
+  g.drawImage(cropSource(), ox, oy, k.nw * z, k.nh * z);
+  const x = ox + r.x * z, y = oy + r.y * z, w = r.w * z, hh = r.h * z;
+  g.fillStyle = 'rgba(0,0,0,.58)'; g.beginPath(); g.rect(0, 0, cw, ch); g.rect(x, y, w, hh); g.fill('evenodd');
+  g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.55)'; g.strokeRect(x, y, w, hh); g.lineWidth = 1.5; g.strokeStyle = '#fff'; g.strokeRect(x, y, w, hh);
+  g.lineWidth = 1; g.strokeStyle = 'rgba(255,255,255,.45)'; g.beginPath();
   for (let i = 1; i < 3; i++) { g.moveTo(x + w * i / 3, y); g.lineTo(x + w * i / 3, y + hh); g.moveTo(x, y + hh * i / 3); g.lineTo(x + w, y + hh * i / 3); }
-  g.stroke(); g.fillStyle = '#fff';
-  [[x, y], [x + w, y], [x, y + hh], [x + w, y + hh]].forEach(p => g.fillRect(p[0] - 6, p[1] - 6, 12, 12));
+  g.stroke();
+  for (const [, p] of Object.entries(cropHandles())) { g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 1; g.beginPath(); g.rect(p[0] - 6, p[1] - 6, 12, 12); g.fill(); g.stroke(); }
+  // size label
+  const lab = Math.round(r.w) + ' × ' + Math.round(r.h) + ' px'; g.font = '600 12px system-ui,sans-serif';
+  const lw = g.measureText(lab).width + 14, lx = clamp(x, 4, cw - lw - 4), ly = y > 30 ? y - 26 : y + hh + 6;
+  g.fillStyle = 'rgba(15,23,42,.88)'; g.beginPath(); rrPath(g, lx, clamp(ly, 4, ch - 26), lw, 22, 6); g.fill(); g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.fillText(lab, lx + 7, clamp(ly, 4, ch - 26) + 11);
+  // magnifier while dragging, so the exact pixel being placed is visible
+  if (k.d && k.d.focus && k.d.m !== 'pan' && k.d.m !== 'pinch') {
+    const S = 140, f = k.d.focus, left = k.d.sp && k.d.sp[0] < cw / 2 && k.d.sp[1] < ch / 2 ? cw - S - 10 : 10, top = 10, span = S / 5; // 5x
+    g.save(); g.beginPath(); g.rect(left, top, S, S); g.clip(); g.fillStyle = '#20242c'; g.fillRect(left, top, S, S); g.imageSmoothingEnabled = false;
+    g.drawImage(k.im, f[0] - span / 2, f[1] - span / 2, span, span, left, top, S, S);
+    g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 1; g.beginPath(); g.moveTo(left + S / 2, top); g.lineTo(left + S / 2, top + S); g.moveTo(left, top + S / 2); g.lineTo(left + S, top + S / 2); g.stroke(); g.restore();
+    g.strokeStyle = '#fff'; g.lineWidth = 2; g.strokeRect(left, top, S, S);
+  }
+  $('cZoomLbl').textContent = Math.round(z * 100) + '%';
 }
-function cropPos(e) { const c = $('ccv'), b = c.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * crop.nw, (e.clientY - b.top) / b.height * crop.nh]; }
+function cropFields() { const r = crop.r; $('cX').value = Math.round(r.x); $('cY').value = Math.round(r.y); $('cW').value = Math.round(r.w); $('cH').value = Math.round(r.h); }
+function cropRedraw() { cropFields(); drawCrop(); }
+function openCrop(it) {
+  const im = getImg(it.src); if (!im) { toast('The picture is still loading.'); return; }
+  const nw = natW(im), nh = natH(im);
+  crop = { it, im, nw, nh, r: it.crop ? Object.assign({}, it.crop) : { x: 0, y: 0, w: nw, h: nh }, asp: 0, z: 1, ox: 0, oy: 0, mips: [im], ptrs: new Map(), d: null, space: false, hand: false, touch: false, dpr: 1, cw: 100, ch: 100 };
+  $('casp').value = '0'; $('cHand').setAttribute('aria-pressed', 'false');
+  $('dCrop').showModal(); cropLayout(); cropFit(); cropRedraw(); $('ccv').focus({ preventScroll: true }); updCropCursor();
+}
+function cropScreen(e) { const b = $('ccv').getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; }
+function cropImg(sp) { return [(sp[0] - crop.ox) / crop.z, (sp[1] - crop.oy) / crop.z]; }
 function fixCrop(r, anchor) {
   const { nw, nh, asp } = crop;
-  r.w = Math.max(8, r.w); r.h = Math.max(8, r.h);
+  r.w = Math.max(CROP_MIN, r.w); r.h = Math.max(CROP_MIN, r.h);
   if (asp) { if (r.w / r.h > asp) r.w = r.h * asp; else r.h = r.w / asp; }
   if (anchor) { if (anchor[0] > r.x) r.x = anchor[0] - r.w; if (anchor[1] > r.y) r.y = anchor[1] - r.h; }
   r.w = Math.min(r.w, nw); r.h = Math.min(r.h, nh);
   r.x = clamp(r.x, 0, nw - r.w); r.y = clamp(r.y, 0, nh - r.h);
 }
+function cropResize(h, p, o) { // drag one of the eight handles; the opposite side stays put
+  const k = crop; let x0 = o.x, y0 = o.y, x1 = o.x + o.w, y1 = o.y + o.h;
+  const px = clamp(p[0], 0, k.nw), py = clamp(p[1], 0, k.nh);
+  if (h.includes('l')) x0 = Math.min(px, x1 - CROP_MIN); if (h.includes('r')) x1 = Math.max(px, x0 + CROP_MIN);
+  if (h.includes('t')) y0 = Math.min(py, y1 - CROP_MIN); if (h.includes('b')) y1 = Math.max(py, y0 + CROP_MIN);
+  let r = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }; const asp = k.asp;
+  if (asp) {
+    if (h.length === 2) {
+      const ax = h.includes('l') ? x1 : x0, ay = h.includes('t') ? y1 : y0; let w = r.w, hh = r.h;
+      if (w / hh > asp) w = hh * asp; else hh = w / asp;
+      const f = Math.min(1, (h.includes('l') ? ax : k.nw - ax) / w, (h.includes('t') ? ay : k.nh - ay) / hh); w *= f; hh *= f;
+      r = { x: h.includes('l') ? ax - w : ax, y: h.includes('t') ? ay - hh : ay, w, h: hh };
+    } else if (h === 'l' || h === 'r') {
+      const cy = o.y + o.h / 2; let hh = Math.min(r.w / asp, 2 * Math.min(cy, k.nh - cy)); const w = hh * asp;
+      r = { x: h === 'l' ? x1 - w : x0, y: cy - hh / 2, w, h: hh };
+    } else {
+      const cx = o.x + o.w / 2; let w = Math.min(r.h * asp, 2 * Math.min(cx, k.nw - cx)); const hh = w / asp;
+      r = { x: cx - w / 2, y: h === 't' ? y1 - hh : y0, w, h: hh };
+    }
+  }
+  return r;
+}
+const CUR = { tl: 'nwse-resize', br: 'nwse-resize', tr: 'nesw-resize', bl: 'nesw-resize', t: 'ns-resize', b: 'ns-resize', l: 'ew-resize', r: 'ew-resize' };
+function updCropCursor(sp) {
+  const c = $('ccv'); if (!crop) return;
+  if (crop.d && crop.d.m === 'pan') { c.style.cursor = 'grabbing'; return; }
+  if (crop.space || crop.hand) { c.style.cursor = 'grab'; return; }
+  if (!sp) { c.style.cursor = 'crosshair'; return; }
+  const h = cropHandleAt(sp), p = cropImg(sp), r = crop.r;
+  c.style.cursor = h ? CUR[h] : (p[0] > r.x && p[0] < r.x + r.w && p[1] > r.y && p[1] < r.y + r.h ? 'move' : 'crosshair');
+}
 $('ccv').addEventListener('pointerdown', e => {
-  if (!crop) return; try { $('ccv').setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
-  const p = cropPos(e), r = crop.r, tol = 16 / crop.s;
-  const cs = [[r.x, r.y], [r.x + r.w, r.y], [r.x, r.y + r.h], [r.x + r.w, r.y + r.h]];
-  const ci = cs.findIndex(q => dist(q, p) < tol);
-  if (ci >= 0) crop.d = { m: 'corner', anchor: cs[3 - ci] };
-  else if (p[0] > r.x && p[0] < r.x + r.w && p[1] > r.y && p[1] < r.y + r.h) crop.d = { m: 'move', p, o: Object.assign({}, r) };
-  else crop.d = { m: 'corner', anchor: p };
+  if (!crop) return; const c = $('ccv'); c.focus({ preventScroll: true });
+  try { c.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+  if (e.pointerType === 'touch') crop.touch = true;
+  const sp = cropScreen(e); crop.ptrs.set(e.pointerId, sp);
+  if (crop.ptrs.size === 2) { const [a, b] = [...crop.ptrs.values()]; crop.d = { m: 'pinch', dist: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z: crop.z, mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], ox: crop.ox, oy: crop.oy }; return; }
+  if (e.button === 1 || crop.space || crop.hand) { e.preventDefault(); crop.d = { m: 'pan', s0: sp, ox: crop.ox, oy: crop.oy }; updCropCursor(); return; }
+  const h = cropHandleAt(sp), p = cropImg(sp), r = crop.r;
+  if (h) crop.d = { m: 'handle', h, o: Object.assign({}, r), focus: p, sp };
+  else if (p[0] > r.x && p[0] < r.x + r.w && p[1] > r.y && p[1] < r.y + r.h) crop.d = { m: 'move', p, o: Object.assign({}, r), sp };
+  else { const a = [clamp(p[0], 0, crop.nw), clamp(p[1], 0, crop.nh)]; crop.d = { m: 'new', anchor: a, focus: a, sp }; }
 });
 $('ccv').addEventListener('pointermove', e => {
-  if (!crop || !crop.d) return; const p = cropPos(e), d = crop.d;
+  if (!crop) return; const sp = cropScreen(e);
+  if (crop.ptrs.has(e.pointerId)) crop.ptrs.set(e.pointerId, sp);
+  const d = crop.d;
+  if (!d) { updCropCursor(sp); return; }
+  if (d.m === 'pinch') {
+    if (crop.ptrs.size < 2) return;
+    const [a, b] = [...crop.ptrs.values()], dist = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    crop.z = clamp(d.z * dist / d.dist, CROP_ZMIN, CROP_ZMAX);
+    const ix = (d.mid[0] - d.ox) / d.z, iy = (d.mid[1] - d.oy) / d.z; crop.ox = mid[0] - ix * crop.z; crop.oy = mid[1] - iy * crop.z; cropClampView(); drawCrop(); return;
+  }
+  if (d.m === 'pan') { crop.ox = d.ox + sp[0] - d.s0[0]; crop.oy = d.oy + sp[1] - d.s0[1]; cropClampView(); drawCrop(); return; }
+  const p = cropImg(sp); d.sp = sp;
   if (d.m === 'move') { crop.r.x = d.o.x + p[0] - d.p[0]; crop.r.y = d.o.y + p[1] - d.p[1]; fixCrop(crop.r); }
-  else { const a = d.anchor, x = clamp(p[0], 0, crop.nw), y = clamp(p[1], 0, crop.nh); crop.r = { x: Math.min(a[0], x), y: Math.min(a[1], y), w: Math.abs(x - a[0]), h: Math.abs(y - a[1]) }; fixCrop(crop.r, a); }
-  drawCrop();
+  else if (d.m === 'handle') { crop.r = cropResize(d.h, p, d.o); fixCrop(crop.r); d.focus = [clamp(p[0], 0, crop.nw), clamp(p[1], 0, crop.nh)]; }
+  else { const a = d.anchor, x = clamp(p[0], 0, crop.nw), y = clamp(p[1], 0, crop.nh); crop.r = { x: Math.min(a[0], x), y: Math.min(a[1], y), w: Math.abs(x - a[0]), h: Math.abs(y - a[1]) }; fixCrop(crop.r, a); d.focus = [x, y]; }
+  cropRedraw();
 });
-$('ccv').addEventListener('pointerup', () => { if (crop) crop.d = null; });
-$('casp').onchange = () => { crop.asp = +$('casp').value; const r = crop.r; fixCrop(r, [r.x, r.y]); fixCrop(r); drawCrop(); };
-$('creset').onclick = () => { crop.asp = 0; $('casp').value = '0'; crop.r = { x: 0, y: 0, w: crop.nw, h: crop.nh }; drawCrop(); };
+const cropEnd = e => { if (!crop) return; crop.ptrs.delete(e.pointerId); if (crop.ptrs.size < 2 && crop.d && crop.d.m === 'pinch') crop.d = null; else if (!crop.ptrs.size) crop.d = null; drawCrop(); updCropCursor(cropScreen(e)); };
+$('ccv').addEventListener('pointerup', cropEnd);
+$('ccv').addEventListener('pointercancel', cropEnd);
+$('ccv').addEventListener('wheel', e => { // scroll to zoom where the pointer is
+  if (!crop) return; e.preventDefault();
+  const sp = cropScreen(e); cropZoomAt(crop.z * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016)), sp[0], sp[1]); drawCrop();
+}, { passive: false });
+const cropStep = f => { cropZoomAt(crop.z * f, crop.cw / 2, crop.ch / 2); drawCrop(); };
+$('cZoomIn').onclick = () => cropStep(1.25);
+$('cZoomOut').onclick = () => cropStep(0.8);
+$('cFit').onclick = () => { cropFit(); drawCrop(); };
+$('cActual').onclick = () => { cropZoomAt(1, crop.cw / 2, crop.ch / 2); drawCrop(); };
+$('cToSel').onclick = () => { cropFit(crop.r); drawCrop(); };
+$('cHand').onclick = () => { crop.hand = !crop.hand; $('cHand').setAttribute('aria-pressed', crop.hand); updCropCursor(); };
+['cX', 'cY', 'cW', 'cH'].forEach(id => { $(id).onchange = () => { // type exact numbers
+  const r = { x: +$('cX').value || 0, y: +$('cY').value || 0, w: +$('cW').value || CROP_MIN, h: +$('cH').value || CROP_MIN };
+  if (crop.asp) { if (id === 'cW') r.h = r.w / crop.asp; else if (id === 'cH') r.w = r.h * crop.asp; }
+  fixCrop(r); crop.r = r; cropRedraw();
+}; });
+$('dCrop').addEventListener('keydown', e => {
+  if (!crop) return; const tag = e.target.tagName;
+  if (e.key === ' ' && e.target === $('ccv')) { e.preventDefault(); if (!crop.space) { crop.space = true; updCropCursor(); } return; }
+  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+  if (e.key === '+' || e.key === '=') { e.preventDefault(); cropStep(1.25); return; }
+  if (e.key === '-') { e.preventDefault(); cropStep(0.8); return; }
+  if (e.key === '0') { e.preventDefault(); cropFit(); drawCrop(); return; }
+  if (e.key.startsWith('Arrow')) { // nudge the box one pixel (Shift: ten); Alt changes its size instead
+    e.preventDefault(); const st = e.shiftKey ? 10 : 1, dx = e.key === 'ArrowLeft' ? -st : e.key === 'ArrowRight' ? st : 0, dy = e.key === 'ArrowUp' ? -st : e.key === 'ArrowDown' ? st : 0, r = crop.r;
+    if (e.altKey) { r.w += dx; r.h += dy; if (crop.asp) { if (dx) r.h = r.w / crop.asp; else r.w = r.h * crop.asp; } fixCrop(r); } else { r.x += dx; r.y += dy; fixCrop(r); }
+    cropRedraw();
+  }
+});
+$('dCrop').addEventListener('keyup', e => { if (crop && e.key === ' ') { crop.space = false; updCropCursor(); } });
+window.addEventListener('resize', () => { if (crop && $('dCrop').open) { cropLayout(); cropClampView(); drawCrop(); } });
+$('casp').onchange = () => { crop.asp = +$('casp').value; const r = crop.r; fixCrop(r, [r.x, r.y]); fixCrop(r); cropRedraw(); };
+$('creset').onclick = () => { crop.asp = 0; $('casp').value = '0'; crop.r = { x: 0, y: 0, w: crop.nw, h: crop.nh }; cropFit(); cropRedraw(); };
 $('dCrop').addEventListener('close', () => {
   const c = crop; crop = null; if ($('dCrop').returnValue !== 'ok' || !c) return;
   const it = c.it, old = it.crop || { x: 0, y: 0, w: c.nw, h: c.nh }, r = c.r, sc = it.w / old.w;

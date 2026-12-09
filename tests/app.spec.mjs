@@ -131,3 +131,34 @@ for (const width of [1280, 1366, 1920]) {
     expect((await page.locator('.top').boundingBox()).height, 'top bar is one row').toBeLessThan(60);
   });
 }
+
+test('crop tool: big view, zoom, exact numbers and arrow-key nudging', async ({ page }) => {
+  await openApp(page);
+  const png = await page.evaluate(() => { // a made-up 3000 x 2000 picture with a marked corner
+    const c = document.createElement('canvas'); c.width = 3000; c.height = 2000; const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, 3000, 2000); g.fillStyle = '#c00'; g.fillRect(2400, 1500, 400, 300);
+    return c.toDataURL('image/png').split(',')[1];
+  });
+  await page.locator('#fImage').setInputFiles({ name: 'big.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await page.locator('#props button', { hasText: /^Crop/ }).first().click();
+  await expect(page.locator('#dCrop')).toBeVisible();
+  // the view is large and has one canvas pixel per screen pixel (sharp)
+  const sz = await page.locator('#ccv').evaluate(c => { const r = c.getBoundingClientRect(); return { w: r.width, h: r.height, px: c.width, dpr: devicePixelRatio }; });
+  expect(sz.w).toBeGreaterThan(700); expect(sz.h).toBeGreaterThan(300);
+  expect(Math.abs(sz.px - sz.w * sz.dpr)).toBeLessThan(2);
+  // all 3000 x 2000 pixels are kept (nothing was shrunk on the way in)
+  await expect(page.locator('#cW')).toHaveValue('3000'); await expect(page.locator('#cH')).toHaveValue('2000');
+  // scrolling over the picture zooms in
+  const before = await page.locator('#cZoomLbl').textContent();
+  const b = await page.locator('#ccv').boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.wheel(0, -400);
+  await expect(page.locator('#cZoomLbl')).not.toHaveText(before);
+  // exact numbers, then arrow keys move the box one pixel (Shift: ten)
+  await page.locator('#cW').fill('1000'); await page.locator('#cW').dispatchEvent('change');
+  await page.locator('#cH').fill('800'); await page.locator('#cH').dispatchEvent('change');
+  await page.locator('#cX').fill('100'); await page.locator('#cX').dispatchEvent('change');
+  await page.locator('#cY').fill('50'); await page.locator('#cY').dispatchEvent('change');
+  await page.locator('#ccv').focus(); await page.keyboard.press('ArrowRight'); await page.keyboard.press('Shift+ArrowDown');
+  await expect(page.locator('#cX')).toHaveValue('101'); await expect(page.locator('#cY')).toHaveValue('60');
+  await page.locator('#cok').click();
+  await expect(page.locator('#dCrop')).toBeHidden();
+});

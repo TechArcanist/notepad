@@ -192,14 +192,14 @@ function applyColor(c) {
 /* ================= inserting ================= */
 function addItem(it) { stamp(it); commit(); P().items.push(it); setTool('select'); sel = [it]; buildProps(); endFast(); redraw(); }
 async function prepImage(src, maxSide) {
-  const im = await loadImage(src), m = maxSide || 2400;
+  const im = await loadImage(src), m = maxSide || 3600; // keep enough detail to crop a small part later
   let w = im.naturalWidth, hh = im.naturalHeight;
-  const big = Math.max(w, hh) > m, heavy = src.length > 2.5e6;
+  const big = Math.max(w, hh) > m, heavy = src.length > 5e6;
   if (!big && !heavy) return { src, w, h: hh };
   const s = Math.min(1, m / Math.max(w, hh)); w = Math.round(w * s); hh = Math.round(hh * s);
   const c = document.createElement('canvas'); c.width = w; c.height = hh; c.getContext('2d').drawImage(im, 0, 0, w, hh);
   const png = /^data:image\/(png|gif|webp)/.test(src) && !heavy;
-  return { src: png ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.9), w, h: hh };
+  return { src: png ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.92), w, h: hh };
 }
 async function addImageSrc(src, at, kind) {
   try {

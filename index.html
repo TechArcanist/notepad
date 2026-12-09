@@ -269,15 +269,30 @@ y = sin(x)</textarea></label>
 </dialog>
 
 <!-- Crop -->
-<dialog id="dCrop" class="wide">
+<dialog id="dCrop" class="wide crop">
   <form method="dialog">
     <h2>Crop picture</h2>
-    <div class="frow">
+    <div class="frow cropbar">
       <label>Shape <select id="casp"><option value="0">Free</option><option value="1">Square 1:1</option><option value="1.3333">4:3</option><option value="0.75">3:4</option><option value="1.7778">16:9</option><option value="1.4142">A-paper (landscape)</option><option value="0.7071">A-paper (portrait)</option></select></label>
       <button type="button" class="tb sm" id="creset">Whole picture</button>
+      <span class="sp"></span>
+      <button type="button" class="tb sm" id="cZoomOut" title="Zoom out (−)" aria-label="Zoom out">−</button>
+      <output id="cZoomLbl" class="small" aria-live="off">100%</output>
+      <button type="button" class="tb sm" id="cZoomIn" title="Zoom in (+)" aria-label="Zoom in">+</button>
+      <button type="button" class="tb sm" id="cFit" title="Show the whole picture (0)">Fit</button>
+      <button type="button" class="tb sm" id="cActual" title="Show the picture at its real size">Real size</button>
+      <button type="button" class="tb sm" id="cToSel" title="Zoom in on the crop box">Zoom to box</button>
+      <button type="button" class="tb sm" id="cHand" aria-pressed="false" title="Drag to move the view (or hold Space)">Move view</button>
     </div>
-    <div class="cropwrap"><canvas id="ccv"></canvas></div>
-    <p class="muted small">Drag the corners or the box. Drag outside the box to draw a new one.</p>
+    <div class="cropwrap" id="cview"><canvas id="ccv" tabindex="0" aria-label="Crop area. Arrow keys move the box, Shift for bigger steps, Alt to resize."></canvas></div>
+    <div class="frow cropnum">
+      <label>Left <input id="cX" type="number" min="0" step="1"></label>
+      <label>Top <input id="cY" type="number" min="0" step="1"></label>
+      <label>Width <input id="cW" type="number" min="1" step="1"></label>
+      <label>Height <input id="cH" type="number" min="1" step="1"></label>
+      <span class="muted small">pixels in the original picture</span>
+    </div>
+    <p class="muted small crophint">Drag the corners, edges or the box. Drag outside the box to draw a new one. Scroll to zoom in for precise edges; hold Space and drag to move the view. Arrow keys nudge the box one pixel (Shift: ten; Alt: resize).</p>
     <div class="dact"><button value="cancel" class="tb">Cancel</button><button id="cok" value="ok" class="tb primary">Apply crop</button></div>
   </form>
 </dialog>
