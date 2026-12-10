@@ -38,10 +38,21 @@ function tableOp(it, op) {
     layTable(it);
   }, true);
 }
+let propsFor = [];
+function placeProps() { // show the panel on whichever side doesn't hide what was just selected
+  if (sel.length === propsFor.length && sel.every((v, i) => v === propsFor[i])) return; // same selection: leave it where it is
+  propsFor = sel.slice();
+  if (!sel.length) { document.body.classList.remove('props-left'); return; }
+  const b = groupBox(sel), s = sheet.getBoundingClientRect(), d = desk.getBoundingClientRect(), W = 268;
+  const overRight = s.left + b.x1 * zoom - (d.right - W), overLeft = d.left + W - (s.left + b.x0 * zoom);
+  document.body.style.setProperty('--desk-left', desk.offsetLeft + 'px');
+  document.body.classList.toggle('props-left', overRight > 0 && overLeft < overRight);
+}
 function buildProps() {
   const box = $('props'); box.innerHTML = '';
   sel = sel.filter(i => P().items.includes(i));
   document.body.classList.toggle('has-sel', sel.length > 0);
+  placeProps();
   if (!sel.length) return;
   const one = sel.length === 1 ? sel[0] : null, grouped = sel.length > 1 && sel.every(i => i.gid && i.gid === sel[0].gid);
   box.append(h('div', { class: 'ph' }, h('strong', { text: one ? labelOf(one) + (one.lock ? ' (locked)' : '') : grouped ? 'Group of ' + sel.length : sel.length + ' items selected' }),

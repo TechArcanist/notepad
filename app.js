@@ -2329,10 +2329,21 @@ function tableOp(it, op) {
     layTable(it);
   }, true);
 }
+let propsFor = [];
+function placeProps() { // show the panel on whichever side doesn't hide what was just selected
+  if (sel.length === propsFor.length && sel.every((v, i) => v === propsFor[i])) return; // same selection: leave it where it is
+  propsFor = sel.slice();
+  if (!sel.length) { document.body.classList.remove('props-left'); return; }
+  const b = groupBox(sel), s = sheet.getBoundingClientRect(), d = desk.getBoundingClientRect(), W = 268;
+  const overRight = s.left + b.x1 * zoom - (d.right - W), overLeft = d.left + W - (s.left + b.x0 * zoom);
+  document.body.style.setProperty('--desk-left', desk.offsetLeft + 'px');
+  document.body.classList.toggle('props-left', overRight > 0 && overLeft < overRight);
+}
 function buildProps() {
   const box = $('props'); box.innerHTML = '';
   sel = sel.filter(i => P().items.includes(i));
   document.body.classList.toggle('has-sel', sel.length > 0);
+  placeProps();
   if (!sel.length) return;
   const one = sel.length === 1 ? sel[0] : null, grouped = sel.length > 1 && sel.every(i => i.gid && i.gid === sel[0].gid);
   box.append(h('div', { class: 'ph' }, h('strong', { text: one ? labelOf(one) + (one.lock ? ' (locked)' : '') : grouped ? 'Group of ' + sel.length : sel.length + ' items selected' }),
@@ -4747,6 +4758,15 @@ $('stmReset').onclick = () => { setStampN(1); toast(t('The next tap places numbe
   $('sidx').onclick = indexHandwriting;
   window.addEventListener('hashchange', () => { if (/^#(nb|gist|live)=/.test(location.hash)) location.reload(); });
   window.addEventListener('resize', () => { if (fit) setup(); else { updateView(); draw(); } });
+  // The options bar can need one row for one tool and two for another. Keep it at its tallest so the page doesn't jump up and down.
+  const bar = document.querySelector('.stylebar');
+  if (window.ResizeObserver) {
+    let tallest = 0, width = innerWidth;
+    new ResizeObserver(() => {
+      if (innerWidth !== width) { width = innerWidth; tallest = 0; bar.style.minHeight = ''; return; }
+      if (bar.offsetHeight > tallest) { tallest = bar.offsetHeight; bar.style.minHeight = tallest + 'px'; }
+    }).observe(bar);
+  }
   if (window.ResizeObserver) { let lastW = 0, lastH = 0; new ResizeObserver(() => { const w = desk.clientWidth, hh = desk.clientHeight; if (w !== lastW || hh !== lastH) { const grew = w !== lastW; lastW = w; lastH = hh; if (!P()) return; if (fit && grew) setup(); else { updateView(); draw(); } } }).observe(desk); }
   document.addEventListener('visibilitychange', () => { if (document.hidden) { finishEdit(); saveNow(); } });
   window.addEventListener('pagehide', () => { finishEdit(); saveNow(); });

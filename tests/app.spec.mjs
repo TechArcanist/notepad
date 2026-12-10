@@ -162,3 +162,25 @@ test('crop tool: big view, zoom, exact numbers and arrow-key nudging', async ({ 
   await page.locator('#cok').click();
   await expect(page.locator('#dCrop')).toBeHidden();
 });
+
+test('selecting something never zooms or moves the page', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openApp(page);
+  // two rectangles: one in the middle, one at the right edge where the panel appears
+  for (const x of [200, 620]) { await page.keyboard.press('r'); await drawStroke(page, [[x, 150], [x + 130, 260]]); }
+  await page.keyboard.press('v');
+  const state = () => page.evaluate(() => { const r = document.getElementById('sheet').getBoundingClientRect(); return [document.getElementById('zlabel').textContent, Math.round(r.left), Math.round(r.top), Math.round(r.width), document.getElementById('desk').clientWidth]; });
+  await page.mouse.click(5 + (await page.locator('#desk').boundingBox()).x, 400); // nothing selected
+  const before = await state();
+  const sheet = await page.locator('#sheet').boundingBox(), z = parseInt(before[0], 10) / 100;
+  for (const x of [200, 620]) {
+    await page.mouse.click(sheet.x + x * z, sheet.y + 205 * z); // the rectangle's left edge
+    await expect(page.locator('#props .ph')).toBeVisible();
+    expect(await state(), 'nothing moved when selecting').toEqual(before);
+    // the panel does not cover what was selected
+    const p = await page.locator('#props').boundingBox(), l = sheet.x + x * z, r = sheet.x + (x + 130) * z;
+    expect(p.x >= r - 1 || p.x + p.width <= l + 1, 'panel is beside the selection').toBe(true);
+    await page.keyboard.press('Escape');
+    expect(await state()).toEqual(before);
+  }
+});

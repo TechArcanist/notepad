@@ -218,6 +218,15 @@ $('stmReset').onclick = () => { setStampN(1); toast(t('The next tap places numbe
   $('sidx').onclick = indexHandwriting;
   window.addEventListener('hashchange', () => { if (/^#(nb|gist|live)=/.test(location.hash)) location.reload(); });
   window.addEventListener('resize', () => { if (fit) setup(); else { updateView(); draw(); } });
+  // The options bar can need one row for one tool and two for another. Keep it at its tallest so the page doesn't jump up and down.
+  const bar = document.querySelector('.stylebar');
+  if (window.ResizeObserver) {
+    let tallest = 0, width = innerWidth;
+    new ResizeObserver(() => {
+      if (innerWidth !== width) { width = innerWidth; tallest = 0; bar.style.minHeight = ''; return; }
+      if (bar.offsetHeight > tallest) { tallest = bar.offsetHeight; bar.style.minHeight = tallest + 'px'; }
+    }).observe(bar);
+  }
   if (window.ResizeObserver) { let lastW = 0, lastH = 0; new ResizeObserver(() => { const w = desk.clientWidth, hh = desk.clientHeight; if (w !== lastW || hh !== lastH) { const grew = w !== lastW; lastW = w; lastH = hh; if (!P()) return; if (fit && grew) setup(); else { updateView(); draw(); } } }).observe(desk); }
   document.addEventListener('visibilitychange', () => { if (document.hidden) { finishEdit(); saveNow(); } });
   window.addEventListener('pagehide', () => { finishEdit(); saveNow(); });

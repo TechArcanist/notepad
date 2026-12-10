@@ -120,8 +120,13 @@ body.show-pages #pages{display:flex}
 #tsize{width:62px}
 
 /* properties panel */
-#props{width:268px;flex:none;background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;display:none;padding-bottom:20px}
+/* The panel floats over the page area, so selecting something never resizes or moves the page. */
+#props{position:absolute;right:0;top:0;bottom:0;z-index:11;width:268px;background:var(--panel);border-left:1px solid var(--line);box-shadow:var(--shadow);overflow-y:auto;display:none;padding-bottom:20px}
 body.has-sel #props{display:block}
+@media (min-width:761px){body.props-left #props{right:auto;left:var(--desk-left,52px);border-left:0;border-right:1px solid var(--line)}}
+#wrap{position:relative}
+/* room to scroll whatever is under the panel out from behind it, without shifting the page */
+@media (min-width:761px){body.has-sel #wrap::after{content:'';position:absolute;top:0;left:100%;width:268px;height:1px}}
 .ph{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:10px 10px 10px 14px;border-bottom:1px solid var(--line);
   position:sticky;top:0;background:var(--panel);z-index:1}
 .sec{padding:10px 14px;border-bottom:1px solid var(--line)}
@@ -330,7 +335,7 @@ dialog.cmd{width:min(560px,94vw);padding:12px;align-self:start;margin-top:12vh}
   .lbl{display:none}
   #bookname{width:110px}
   #pages{position:absolute;left:52px;top:0;bottom:0;z-index:12;box-shadow:var(--shadow)}
-  #props{position:fixed;left:0;right:0;bottom:0;width:auto;max-height:40vh;z-index:20;border-left:0;border-top:1px solid var(--line);
+  #props{position:fixed;left:0;right:0;top:auto;bottom:0;width:auto;max-height:40vh;z-index:20;border-left:0;border-top:1px solid var(--line);
     box-shadow:var(--shadow);border-radius:14px 14px 0 0}
   .gcols,.helpcols{grid-template-columns:1fr}
   #wrap{padding:10px 8px 30px}
