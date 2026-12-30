@@ -237,6 +237,95 @@ function insertTable(rows, cols) {
   layTable(it); const b = placeBox(it.w, it.h); it.x = b.x; it.y = b.y;
   addItem(it); openCell(it, 0, 0);
 }
+/* ---- spreadsheet data (Google Sheets, Excel, any tab-separated text) becomes table cells ---- */
+const GRID_MAXR = 500, GRID_MAXC = 30;
+function parseTSV(t) {
+  const rows = []; let row = [], cell = '', quoted = false;
+  t = t.replace(/\r\n?/g, '\n').replace(/\n+$/, '');
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i];
+    if (quoted) { if (ch !== '"') cell += ch; else if (t[i + 1] === '"') { cell += '"'; i++; } else quoted = false; }
+    else if (ch === '"' && cell === '') quoted = true;
+    else if (ch === '\t') { row.push(cell); cell = ''; }
+    else if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += ch;
+  }
+  row.push(cell); rows.push(row); return rows;
+}
+function htmlGrid(html) { // only when the copied thing is a table and nothing else; DOMParser runs no scripts and loads nothing
+  const doc = new DOMParser().parseFromString(html, 'text/html'), tables = doc.querySelectorAll('table');
+  if (tables.length !== 1) return null;
+  doc.querySelectorAll('style,script,meta,title').forEach(n => n.remove());
+  const rest = doc.body.cloneNode(true); rest.querySelector('table')?.remove(); if (rest.textContent.trim()) return null;
+  const grid = [];
+  [...tables[0].rows].slice(0, GRID_MAXR + 1).forEach((tr, r) => {
+    let c = 0; grid[r] = grid[r] || [];
+    for (const td of tr.cells) {
+      while (grid[r][c] !== undefined) c++;
+      td.querySelectorAll('br').forEach(b => b.replaceWith('\u0001'));
+      const text = td.textContent.replace(/\s+/g, ' ').replace(/ ?\u0001 ?/g, '\n').trim();
+      for (let i = 0; i < Math.min(td.rowSpan || 1, 100); i++) for (let j = 0; j < Math.min(td.colSpan || 1, GRID_MAXC); j++) (grid[r + i] = grid[r + i] || [])[c + j] = i || j ? '' : text; // merged cells: text in the first one
+      c += td.colSpan || 1;
+    }
+  });
+  return grid;
+}
+function getGrid(html, text) {
+  let g = html && /<table/i.test(html) ? htmlGrid(html) : null;
+  if (!g && text && text.includes('\t')) { g = parseTSV(text); if (g.every(r => r[0] === '')) g = null; } // indented text is not a table
+  if (!g) return null;
+  while (g.length && !(g[g.length - 1] || []).some(v => v)) g.pop();
+  if (!g.length) return null;
+  const cols = Math.max(...g.map(r => (r ? r.length : 0)));
+  return Array.from(g, r => Array.from({ length: cols }, (_, i) => String((r && r[i]) || '')));
+}
+const manyCells = g => !!g && g.length * g[0].length > 1;
+function trimGrid(g) {
+  if (g.length > GRID_MAXR || g[0].length > GRID_MAXC) toast(t('Only the first 500 rows and 30 columns were pasted.'));
+  return g.slice(0, GRID_MAXR).map(r => r.slice(0, GRID_MAXC));
+}
+function insertGrid(grid, at) { // a new table, with columns sized to their contents
+  const g = trimGrid(grid), pg = P(), rows = g.length, cols = g[0].length, base = 16;
+  mctx.font = '400 ' + base + 'px ' + FONTS.sans[1];
+  const widths = Array.from({ length: cols }, (_, c) => clamp(Math.max(...g.slice(0, 200).map(r => Math.max(...r[c].split('\n').map(l => mctx.measureText(l).width)))) + base * 1.3, 44, 320));
+  const total = widths.reduce((a, b) => a + b, 0), room = Math.max(200, (pg.inf ? Math.max(view.w, 900) : pg.w) - 40);
+  const size = total > room ? Math.max(10, Math.floor(base * room / total)) : base;
+  const it = { k: 'table', rows, cols, cells: g, cw: widths.map(w => w / total), size, color: '#111827', bcolor: '#64748b', head: rows > 1, hbg: '#e6edfb', font: 'sans', rot: 0, x: 0, y: 0, w: Math.min(total * size / base, room) };
+  layTable(it);
+  const b = at ? { x: clamp(at[0], 0, Math.max(0, pg.w - it.w)), y: clamp(at[1], 0, Math.max(0, pg.h - it.h)) } : placeBox(it.w, it.h);
+  it.x = b.x; it.y = b.y; addItem(it);
+  toast(!pg.inf && it.h > pg.h ? t('The table is longer than the page. Make the text smaller, or use an infinite whiteboard.') : t('Table added') + ' (' + rows + ' × ' + cols + ')');
+}
+function fillGrid(it, r0, c0, grid) { // fill cells from (r0, c0), adding rows and columns as needed
+  const g = trimGrid(grid);
+  change(() => {
+    const rows = Math.min(GRID_MAXR, r0 + g.length), cols = Math.min(GRID_MAXC, c0 + g[0].length);
+    while (it.cols < cols) { it.cells.forEach(r => r.push('')); it.cols++; it.cw = it.cw.map(f => f * (it.cols - 1) / it.cols).concat(1 / it.cols); it.w += it.w / (it.cols - 1); }
+    while (it.rows < rows) { it.cells.push(Array(it.cols).fill('')); it.rows++; }
+    const room = P().w - it.x - 10; if (it.w > room && room > 200) it.w = room;
+    g.forEach((row, i) => row.forEach((v, j) => { if (r0 + i < it.rows && c0 + j < it.cols) it.cells[r0 + i][c0 + j] = v; }));
+    layTable(it);
+  }, true);
+}
+let lastCell = null; // the cell last clicked in a selected table: pasting starts there
+cv.addEventListener('pointerup', e => { if (sel.length === 1 && sel[0].k === 'table') { const c = cellAt(sel[0], pos(e)); if (c) lastCell = { it: sel[0], r: c[0], c: c[1] }; } });
+function pasteGrid(html, text) { // true if the clipboard was used as table data
+  let g = getGrid(html, text);
+  const it = sel.length === 1 && sel[0].k === 'table' && !sel[0].lock ? sel[0] : null;
+  if (it) {
+    const one = String(text || '').trim();
+    if (!g && one && !one.includes('\n') && one.length < 500) g = [[one]];
+    if (g) { const at = lastCell && lastCell.it === it ? lastCell : { r: 0, c: 0 }; fillGrid(it, at.r, at.c, g); return true; }
+  }
+  if (!manyCells(g)) return false;
+  insertGrid(g); return true;
+}
+$('ted').addEventListener('paste', e => { // pasting several cells while typing in a cell, or into an empty new text box
+  const cd = e.clipboardData; if (!ed || !cd) return;
+  const g = getGrid(cd.getData('text/html'), cd.getData('text/plain')); if (!manyCells(g)) return;
+  if (ed.kind === 'cell') { e.preventDefault(); const { it, r, c } = ed; finishEdit(); setTool('select'); sel = [it]; fillGrid(it, r, c, g); }
+  else if (!ed.it.text) { e.preventDefault(); const at = [ed.it.x, ed.it.y]; finishEdit(); insertGrid(g, at); }
+});
 const CLIPMARK = '⁣notepad-studio-clip:';
 document.addEventListener('copy', e => {
   if (isTyping(e.target) || !sel.length) return;
@@ -257,6 +346,9 @@ document.addEventListener('paste', e => {
   const cd = e.clipboardData; if (!cd) return;
   const files = [...cd.files || []];
   const img = files.find(f => f.type.startsWith('image/')) || [...cd.items].filter(i => i.type.startsWith('image/')).map(i => i.getAsFile())[0];
+  // table data first: Excel also puts a picture of the cells on the clipboard
+  const t0 = cd.getData('text/plain');
+  if (!(t0 && t0.startsWith(CLIPMARK)) && pasteGrid(cd.getData('text/html'), t0)) { e.preventDefault(); return; }
   if (img) { e.preventDefault(); addImageFile(img); return; }
   const pdf = files.find(f => f.type === 'application/pdf'); if (pdf) { e.preventDefault(); importPdf(pdf); return; }
   const t = cd.getData('text/plain');
@@ -270,6 +362,12 @@ async function pasteButton() {
   if (!navigator.clipboard || !navigator.clipboard.read) { if (clip) pasteClip(); else toast(hint); return; }
   try {
     const list = await navigator.clipboard.read();
+    let html = '', plain = '';
+    for (const it of list) {
+      if (it.types.includes('text/html')) html = await (await it.getType('text/html')).text();
+      if (it.types.includes('text/plain')) plain = await (await it.getType('text/plain')).text();
+    }
+    if (!plain.startsWith(CLIPMARK) && pasteGrid(html, plain)) return;
     for (const it of list) { const ty = it.types.find(t => t.startsWith('image/')); if (ty) { await addImageFile(await it.getType(ty)); return; } }
     for (const it of list) if (it.types.includes('text/plain')) {
       const t = (await (await it.getType('text/plain')).text()).trim();

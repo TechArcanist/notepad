@@ -193,6 +193,8 @@ const HI = {
   'Link ready. Copy the link above.': 'लिंक तैयार है। ऊपर से लिंक कॉपी करें।',
   'NotePad Studio has moved to notepad.techarcanist.com. To bring your notebooks: sync them with Cloud and sign in there, or download each one (Save / Export → Download notebook file) and open it there.': 'NotePad Studio अब notepad.techarcanist.com पर है। अपनी नोटबुक साथ लाने के लिए: Cloud से सिंक करें और वहाँ साइन इन करें, या हर नोटबुक डाउनलोड करें (सेव / एक्सपोर्ट → नोटबुक फ़ाइल डाउनलोड करें) और वहाँ खोलें।',
   'Go to new address': 'नए पते पर जाएँ',
+  'Table added': 'तालिका जोड़ी गई', 'Only the first 500 rows and 30 columns were pasted.': 'सिर्फ़ पहली 500 पंक्तियाँ और 30 कॉलम पेस्ट हुए।',
+  'The table is longer than the page. Make the text smaller, or use an infinite whiteboard.': 'तालिका पेज से लंबी है। टेक्स्ट छोटा करें, या असीमित व्हाइटबोर्ड इस्तेमाल करें।',
   'Fit': 'पूरा दिखाएँ', 'Real size': 'असली आकार', 'Zoom to box': 'बॉक्स पर ज़ूम', 'Move view': 'व्यू खिसकाएँ', 'Zoom in': 'ज़ूम इन', 'Zoom out': 'ज़ूम आउट',
   'Show the whole picture (0)': 'पूरी तस्वीर दिखाएँ (0)', 'Show the picture at its real size': 'तस्वीर को असली आकार में दिखाएँ', 'Zoom in on the crop box': 'क्रॉप बॉक्स पर ज़ूम करें',
   'Drag to move the view (or hold Space)': 'व्यू खिसकाने के लिए खींचें (या Space दबाए रखें)',

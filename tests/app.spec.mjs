@@ -184,3 +184,35 @@ test('selecting something never zooms or moves the page', async ({ page }) => {
     expect(await state()).toEqual(before);
   }
 });
+
+// what Google Sheets puts on the clipboard: an HTML table plus tab-separated text
+const paste = (page, selector, html, text) => page.evaluate(([selector, html, text]) => {
+  const dt = new DataTransfer(); if (html) dt.setData('text/html', html); dt.setData('text/plain', text);
+  (selector ? document.querySelector(selector) : document.body).dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+}, [selector, html, text]);
+const SHEET_HTML = '<meta charset="utf-8"><google-sheets-html-origin><style>td{border:1px solid}</style><table xmlns="http://www.w3.org/1999/xhtml"><tbody><tr><td>Name</td><td>Marks</td><td>Note</td></tr><tr><td>Asha</td><td>91</td><td>good<br>work</td></tr><tr><td>Ravi</td><td>78</td><td></td></tr></tbody></table>';
+const SHEET_TEXT = 'Name\tMarks\tNote\nAsha\t91\t"good\nwork"\nRavi\t78\t';
+
+test('pasting spreadsheet cells on the page makes a table', async ({ page }) => {
+  await openApp(page);
+  await paste(page, null, SHEET_HTML, SHEET_TEXT);
+  await expect(page.locator('#props .ph strong')).toHaveText('Table');
+  await expect(page.locator('#toast')).toContainText('3 × 3');
+  // plain tab-separated text (no HTML) works too
+  await page.keyboard.press('Escape');
+  await paste(page, null, '', 'a\tb\nc\td');
+  await expect(page.locator('#toast')).toContainText('2 × 2');
+});
+
+test('pasting several cells into a table cell fills the cells and grows the table', async ({ page }) => {
+  await openApp(page);
+  await page.locator('#g-insert').click(); await page.locator('#t-table').click();
+  await page.locator('#tgrid span[data-r="2"][data-c="2"]').click();
+  await expect(page.locator('#ted')).toBeVisible();
+  await paste(page, '#ted', SHEET_HTML, SHEET_TEXT);
+  await expect(page.locator('#ted')).toBeHidden();
+  await expect(page.locator('#props .ph strong')).toHaveText('Table');
+  // the 2 x 2 table grew to 3 x 3: typing in cells shows what landed there
+  await page.locator('#searchBtn').click(); await page.locator('#dSearch input[type=search]').first().fill('Ravi');
+  await expect(page.locator('#dSearch')).toContainText('Name · Marks · Note');
+});
